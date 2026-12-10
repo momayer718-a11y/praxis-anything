@@ -1,0 +1,13 @@
+/target/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*results*.json
+*baseline*.json
+*.log
+__pycache__/
+/private/
+/planning/
+/artifacts/
