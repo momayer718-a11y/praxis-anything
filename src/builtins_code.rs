@@ -2368,7 +2368,7 @@ mod tests {
 
     #[test]
     fn outline_max_lines_zero_and_slice_past_eof() {
-        let base = std::env::temp_dir().join(format!("fastsh_code_tests_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_code_tests_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let rs = base.join("m.rs");
@@ -2414,7 +2414,7 @@ mod tests {
 
     #[test]
     fn outline_match_filters_declarations_before_the_line_limit() {
-        let base = std::env::temp_dir().join(format!("fastsh_outline_match_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_outline_match_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let file = "path_only.rs";
@@ -2466,7 +2466,7 @@ mod tests {
 
     #[test]
     fn outline_strips_utf8_bom_on_line_one_and_jq_respects_abort() {
-        let base = std::env::temp_dir().join(format!("fastsh_code_bom_abort_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_code_bom_abort_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let rs = base.join("bom.rs");
@@ -2562,7 +2562,7 @@ mod tests {
         assert_eq!(jq_rcs.exit_code, 0, "stderr: {}", jq_rcs.stderr);
         assert_eq!(jq_rcs.stdout.trim(), "b");
 
-        let base = std::env::temp_dir().join(format!("fastsh_code_t2_flags_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_code_t2_flags_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let file = base.join("sample.rs");
@@ -2601,7 +2601,7 @@ mod tests {
 
     #[tokio::test]
     async fn outline_uses_workspace_walk_gitignore_hint_and_root_fence() {
-        let base = std::env::temp_dir().join(format!("fastsh_outline_walk_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_outline_walk_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let repo = base.join("repo");
         let outside = base.join("outside");

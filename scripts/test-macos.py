@@ -21,7 +21,7 @@ import time
 
 class MCP:
     def __init__(self, binary, root):
-        env = dict(os.environ, FASTSH_NO_METRICS="1", FASTSH_QUIET="1")
+        env = dict(os.environ, PRAXIS_NO_METRICS="1", PRAXIS_QUIET="1")
         self.proc = subprocess.Popen([str(binary), "mcp", "--root", str(root)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1, env=env, cwd=root)
@@ -33,8 +33,8 @@ class MCP:
         self.reader.start()
         self.err_reader = threading.Thread(target=self._stderr, daemon=True)
         self.err_reader.start()
-        self.request("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
-                     "clientInfo": {"name": "fastsh-macos-validation", "version": "1"}})
+        self.initialize_result = self.request("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
+                     "clientInfo": {"name": "praxis-macos-validation", "version": "1"}})
         self.notify("notifications/initialized", {})
 
     def _stderr(self):
@@ -120,7 +120,7 @@ def summarize(samples):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--binary", type=Path, default=Path("target/release/fastsh"))
+    parser.add_argument("--binary", type=Path, default=Path("target/release/praxis"))
     parser.add_argument("--output", type=Path, default=Path("macos-results.json"))
     parser.add_argument("--repeats", type=int, default=15)
     parser.add_argument("--skip-bench", action="store_true")
@@ -131,12 +131,12 @@ def main():
     report = {"platform": platform.platform(), "machine": platform.machine(),
               "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
               "cpu": subprocess.check_output(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip(),
-              "method": "One excluded warmup per arm; alternate baseline/fastsh order each paired sample; client-observed wall time.",
+              "method": "One excluded warmup per arm; alternate baseline/praxis order each paired sample; client-observed wall time.",
               "python": platform.python_version(), "cpu_count": os.cpu_count(),
               "repeats": args.repeats, "tests": [], "benchmarks": [],
               "scope": "Local CLI and MCP transport only; not LLM/DSH end-to-end latency."}
-    env = dict(os.environ, FASTSH_NO_METRICS="1", FASTSH_QUIET="1")
-    with tempfile.TemporaryDirectory(prefix="fastsh-macos-validation-") as tmp:
+    env = dict(os.environ, PRAXIS_NO_METRICS="1", PRAXIS_QUIET="1")
+    with tempfile.TemporaryDirectory(prefix="praxis-macos-validation-") as tmp:
         root = Path(tmp).resolve()
         (root / "hello world.txt").write_text("alpha\nbeta\n中文🙂\n")
         (root / "data.json").write_text('{"answer":42}')
@@ -158,6 +158,7 @@ def main():
             assert value, detail
         try:
             def schema():
+                assert client.initialize_result["serverInfo"]["name"] == "praxis", client.initialize_result
                 tools = client.request("tools/list", {})["tools"]
                 assert {t["name"] for t in tools} == {"run", "run_batch", "session"}
                 for t in tools:
@@ -255,16 +256,16 @@ def main():
                 def bench(name, baseline, fast, note):
                     baseline()
                     fast()
-                    samples = {"baseline": [], "fastsh": []}
-                    arms = [("baseline", baseline), ("fastsh", fast)]
+                    samples = {"baseline": [], "praxis": []}
+                    arms = [("baseline", baseline), ("praxis", fast)]
                     for index in range(args.repeats):
                         for label, fn in (arms if index % 2 == 0 else arms[::-1]):
                             started = time.perf_counter_ns()
                             fn()
                             samples[label].append((time.perf_counter_ns() - started) / 1e6)
                     b = summarize(samples["baseline"])
-                    f = summarize(samples["fastsh"])
-                    row = {"name": name, "baseline": b, "fastsh": f,
+                    f = summarize(samples["praxis"])
+                    row = {"name": name, "baseline": b, "praxis": f,
                            "speedup": b["median_ms"] / f["median_ms"], "note": note}
                     report["benchmarks"].append(row)
                     print(f"BENCH {name}: {row['speedup']:.2f}x ({b['median_ms']:.3f} -> {f['median_ms']:.3f} ms)", flush=True)
@@ -272,7 +273,7 @@ def main():
                       lambda: assert_true(shell("echo hello").strip() == b"hello"),
                       lambda: success(client.run("echo hello"), "hello"),
                       "Includes bash process startup versus an already initialized MCP server, Python JSON-RPC transport included; no LLM time.")
-                bench("one_echo_fresh_bash_vs_fresh_fastsh_cli",
+                bench("one_echo_fresh_bash_vs_fresh_praxis_cli",
                       lambda: assert_true(shell("echo hello").strip() == b"hello"),
                       lambda: assert_true(subprocess.run([str(binary), "run", "echo hello", "--quiet"], cwd=root, env=env, capture_output=True, check=True, timeout=10).stdout.strip() == b"hello"),
                       "Both start a new executable each call; shows why the persistent MCP transport matters.")

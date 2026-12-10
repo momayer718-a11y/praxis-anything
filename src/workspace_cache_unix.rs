@@ -11,7 +11,7 @@
 //! writes, and ordinary same-length writes (including restored mtime) do not rely
 //! on event delivery. This is not a filesystem snapshot: concurrent writers can
 //! race a read, and filesystems with coarse/stale metadata (e.g. some network
-//! mounts) cannot provide this guarantee; use FASTSH_NO_CACHE=1 on those mounts.
+//! mounts) cannot provide this guarantee; use PRAXIS_NO_CACHE=1 on those mounts.
 
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
@@ -227,7 +227,7 @@ static WORKSPACE_CACHE: OnceLock<WorkspaceCache> = OnceLock::new();
 
 pub fn global() -> &'static WorkspaceCache {
     WORKSPACE_CACHE.get_or_init(|| {
-        let disabled = std::env::var("FASTSH_NO_CACHE")
+        let disabled = std::env::var("PRAXIS_NO_CACHE")
             .ok()
             .is_some_and(|v| matches!(v.trim(), "1" | "true" | "TRUE" | "yes"));
         WorkspaceCache::with_capacity(!disabled, MAX_CACHE_CONTENT_BYTES)
@@ -545,7 +545,7 @@ mod tests {
             let temp = fs::canonicalize(std::env::temp_dir()).unwrap();
             loop {
                 let path = temp.join(format!(
-                    "fastsh-unix-cache-{}-{}",
+                    "praxis-unix-cache-{}-{}",
                     std::process::id(),
                     NEXT.fetch_add(1, Ordering::Relaxed)
                 ));
@@ -571,7 +571,7 @@ mod tests {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("fastsh-unix-cache-"));
+                .starts_with("praxis-unix-cache-"));
             fs::remove_dir_all(&self.0).unwrap();
         }
     }

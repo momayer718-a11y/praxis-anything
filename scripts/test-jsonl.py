@@ -16,7 +16,7 @@ import time
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--binary', type=Path, default=Path('target/release/fastsh'))
+    ap.add_argument('--binary', type=Path, default=Path('target/release/praxis'))
     ap.add_argument('--output', type=Path, default=Path('jsonl-results.json'))
     ap.add_argument('--repeats', type=int, default=15)
     args = ap.parse_args()
@@ -27,8 +27,8 @@ def main():
               'platform': platform.platform(), 'python': sys.version,
               'tests': [], 'benchmarks': [],
               'scope': 'CLI correctness and fresh-process benchmark, not Agent quality or end-to-end acceleration.'}
-    env = dict(os.environ, FASTSH_NO_METRICS='1', FASTSH_QUIET='1')
-    with tempfile.TemporaryDirectory(prefix='fastsh-jsonl-check-') as temp:
+    env = dict(os.environ, PRAXIS_NO_METRICS='1', PRAXIS_QUIET='1')
+    with tempfile.TemporaryDirectory(prefix='praxis-jsonl-check-') as temp:
         root = Path(temp)
         def run(cmd):
             return subprocess.run([str(binary), 'run', cmd, '--quiet', '--cwd', str(root)],
@@ -89,7 +89,7 @@ def main():
             client.close()
         def optout():
             p = subprocess.run([str(binary), 'run', 'jsonl describe', '--quiet', '--cwd', str(root)],
-                               env=dict(env, FASTSH_NO_BUILTIN='jsonl', PATH=''), capture_output=True, timeout=20)
+                               env=dict(env, PRAXIS_NO_BUILTIN='jsonl', PATH=''), capture_output=True, timeout=20)
             assert p.returncode != 0, p.stdout
         check('builtin_optout', optout)
         # Equivalent count baseline parses every JSON record, rather than comparing to wc.
@@ -103,15 +103,15 @@ def main():
             expect('jsonl count bench.jsonl', f'{n}\n'.encode())
         try:
             baseline(); fast()
-            samples = {'python': [], 'fastsh': []}
-            arms = [('python', baseline), ('fastsh', fast)]
+            samples = {'python': [], 'praxis': []}
+            arms = [('python', baseline), ('praxis', fast)]
             for i in range(args.repeats):
                 for name, fn in (arms if i % 2 == 0 else arms[::-1]):
                     start = time.perf_counter_ns(); fn()
                     samples[name].append((time.perf_counter_ns()-start)/1e6)
             medians = {k: statistics.median(v) for k,v in samples.items()}
             report['benchmarks'].append({'name':'strict_parse_count_20000_fresh_process', 'samples_ms':samples,
-                                        'median_ms':medians, 'speedup':medians['python']/medians['fastsh'],
+                                        'median_ms':medians, 'speedup':medians['python']/medians['praxis'],
                                         'note':'Both fresh processes; warm filesystem; differing parsers; not a persistent-Python comparison. Fixtures contain objects only.'})
         except Exception as exc:
             report['tests'].append({'name':'benchmark_correctness','passed':False,'error':str(exc)})

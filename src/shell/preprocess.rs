@@ -15,11 +15,11 @@ use super::fence::{
 use super::fs_ops::{parse_slice_line_count, SliceCount};
 
 pub(super) type FetchPipeSpec = (Vec<String>, bool, Option<usize>);
-pub(super) const DYN_EXEC_INTERNAL: &str = "__fastsh_dyn_exec";
-pub(super) const ARITH_EXEC_INTERNAL: &str = "__fastsh_arith";
-pub(super) const PARAM_EXEC_INTERNAL: &str = "__fastsh_param";
-pub(super) const WORD_EXEC_INTERNAL: &str = "__fastsh_word_exec";
-pub(super) const WORD_SETVAR_INTERNAL: &str = "__fastsh_setvar";
+pub(super) const DYN_EXEC_INTERNAL: &str = "__praxis_dyn_exec";
+pub(super) const ARITH_EXEC_INTERNAL: &str = "__praxis_arith";
+pub(super) const PARAM_EXEC_INTERNAL: &str = "__praxis_param";
+pub(super) const WORD_EXEC_INTERNAL: &str = "__praxis_word_exec";
+pub(super) const WORD_SETVAR_INTERNAL: &str = "__praxis_setvar";
 
 const HEAD_PIPE_FLAGS: &[FlagSpec] = &[
     FlagSpec::flag("quiet", Some('q'), Some("quiet")).with_aliases(&["silent"]),

@@ -346,12 +346,12 @@ pub fn metrics_enabled() -> bool {
     }
     #[cfg(not(test))]
     {
-        !crate::install::env_flag_enabled("FASTSH_NO_METRICS")
+        !crate::install::env_flag_enabled("PRAXIS_NO_METRICS")
     }
 }
 
 pub fn metrics_path() -> PathBuf {
-    if let Ok(p) = std::env::var("FASTSH_METRICS_PATH") {
+    if let Ok(p) = std::env::var("PRAXIS_METRICS_PATH") {
         let trimmed = p.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -359,10 +359,10 @@ pub fn metrics_path() -> PathBuf {
     }
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         if !local.trim().is_empty() {
-            return PathBuf::from(local).join("fastsh").join("metrics.jsonl");
+            return PathBuf::from(local).join("praxis").join("metrics.jsonl");
         }
     }
-    std::env::temp_dir().join("fastsh").join("metrics.jsonl")
+    std::env::temp_dir().join("praxis").join("metrics.jsonl")
 }
 
 pub fn record_event(event: &MetricEvent) {
@@ -467,7 +467,7 @@ impl MetricsWriter {
         if ch.tx.is_none() {
             let (tx, rx) = tokio::sync::mpsc::channel::<WriterCommand>(self.capacity);
             let Ok(handle) = thread::Builder::new()
-                .name("fastsh-metrics".to_string())
+                .name("praxis-metrics".to_string())
                 .spawn(move || run_writer_loop(rx))
             else {
                 self.dropped.fetch_add(1, Ordering::Relaxed);
@@ -983,7 +983,7 @@ fn is_env_assignment_tok(tok: &str) -> bool {
 fn is_known_op_verb(verb: &str) -> bool {
     matches!(
         verb,
-        // fastsh built-ins & self
+        // praxis built-ins & self
         "awk"
             | "basename"
             | "cat"
@@ -1000,7 +1000,7 @@ fn is_known_op_verb(verb: &str) -> bool {
             | "exit"
             | "export"
             | "false"
-            | "fastsh"
+            | "praxis"
             | "fd"
             | "fetch"
             | "find"
@@ -2326,13 +2326,13 @@ fn build_host_spill_alert(risks: &[&MetricEvent], is_antigravity: bool) -> Diagn
 pub fn format_stats_cli(snap: &DashboardSnapshot) -> String {
     let mut out = String::new();
     out.push_str(&format!(
-        "fastsh stats ({}) — MEASURED ledger + config check\n",
+        "praxis stats ({}) — MEASURED ledger + config check\n",
         snap.window
     ));
     out.push_str("====================================================\n");
 
     if snap.filtered_events == 0 {
-        out.push_str("No recorded fastsh events yet in this window.\n");
+        out.push_str("No recorded praxis events yet in this window.\n");
         out.push_str(&format!("Ledger path: {}\n\n", metrics_path().display()));
     } else {
         let t = &snap.totals;
@@ -2360,12 +2360,12 @@ pub fn format_stats_cli(snap: &DashboardSnapshot) -> String {
         ));
         if t.reaped_helpers > 0 || t.spills > 0 || t.host_spill_risks > 0 || t.failed_jobs > 0 {
             out.push_str(&format!(
-                "Safety & Health [MEASURED]:  {} failed · {} reaped orphans · {} fastsh spills · {} oversized payloads\n",
+                "Safety & Health [MEASURED]:  {} failed · {} reaped orphans · {} praxis spills · {} oversized payloads\n",
                 t.failed_jobs, t.reaped_helpers, t.spills, t.host_spill_risks
             ));
         }
 
-        // Honest ESTIMATE line using shared SavingsConfig (matches `fastsh ui`)
+        // Honest ESTIMATE line using shared SavingsConfig (matches `praxis ui`)
         let cfg = &snap.savings_config;
         let (preset_id, rate) = cfg.effective_preset(&snap.agents, &snap.by_client);
         let est = cfg.estimate(t, Some(rate));
@@ -2457,7 +2457,7 @@ mod tests {
             sent_bytes: 2_420,
             spilled: false,
         };
-        let ev = build_run_event("antigravity", "run", "fetch https://secret.example.com/private?token=abc", Some("C:\\my\\repos\\fastsh"), &out, &fmt);
+        let ev = build_run_event("antigravity", "run", "fetch https://secret.example.com/private?token=abc", Some("C:\\my\\repos\\praxis"), &out, &fmt);
         assert_eq!(ev.web_raw_b, 146_000);
         assert_eq!(ev.effective_raw_b, 146_000, "must not add web_raw_b + raw_bytes");
         assert_eq!(ev.sent_b, 2_420);
@@ -2512,7 +2512,7 @@ mod tests {
 
     #[test]
     fn reader_skips_torn_or_corrupt_jsonl_lines() {
-        let tmp = std::env::temp_dir().join(format!("fastsh-metrics-corrupt-{}.jsonl", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("praxis-metrics-corrupt-{}.jsonl", std::process::id()));
         let _ = fs::remove_file(&tmp);
 
         let out = mk_run_out("ok", false, 0, 0, 0);
@@ -2814,8 +2814,8 @@ mod tests {
             vec!["python"]
         );
         assert_eq!(
-            extract_primary_ops("& 'f:/repos/fastsh/target/release/fastsh.exe' ui"),
-            vec!["fastsh"]
+            extract_primary_ops("& 'f:/repos/praxis/target/release/praxis.exe' ui"),
+            vec!["praxis"]
         );
     }
 
@@ -2852,10 +2852,10 @@ mod tests {
         assert_eq!(sanitize_project_with_home(Some(r"C:\Users\OtherUser"), None), "~");
         assert_eq!(
             sanitize_project_with_home(
-                Some(r"C:\Users\AliceUser\repos\fastsh"),
+                Some(r"C:\Users\AliceUser\repos\praxis"),
                 Some(r"C:\Users\AliceUser")
             ),
-            "fastsh"
+            "praxis"
         );
     }
 
@@ -3005,7 +3005,7 @@ mod tests {
     #[test]
     fn metrics_writer_coalesces_and_persists_in_order_across_flush_and_shutdown() {
         let tmp = std::env::temp_dir().join(format!(
-            "fastsh-metrics-writer-order-{}.jsonl",
+            "praxis-metrics-writer-order-{}.jsonl",
             std::process::id()
         ));
         let _ = fs::remove_file(&tmp);
@@ -3055,7 +3055,7 @@ mod tests {
         drop(MetricsWriter::new());
 
         let tmp = std::env::temp_dir().join(format!(
-            "fastsh-metrics-writer-bounded-{}.jsonl",
+            "praxis-metrics-writer-bounded-{}.jsonl",
             std::process::id()
         ));
         let _ = fs::remove_file(&tmp);
@@ -3089,7 +3089,7 @@ mod tests {
 
     #[tokio::test]
     async fn metrics_writer_rotates_large_ledger_via_reverse_tail_preserving_newest_events() {
-        let dir = std::env::temp_dir().join(format!("fastsh-metrics-rotate-dir-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("praxis-metrics-rotate-dir-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let tmp = dir.join("metrics.jsonl");
@@ -3105,7 +3105,7 @@ mod tests {
             "antigravity",
             "run",
             "rg -n foo src/",
-            Some(r"C:\r\fastsh"),
+            Some(r"C:\r\praxis"),
             &out,
             &fmt,
         );
@@ -3179,7 +3179,7 @@ mod tests {
     #[test]
     fn ledger_lock_times_out_promptly_when_contended_and_recovers_after_release() {
         let path = std::env::temp_dir().join(format!(
-            "fastsh-metrics-lock-timeout-{}.jsonl",
+            "praxis-metrics-lock-timeout-{}.jsonl",
             std::process::id()
         ));
         let lock_path = ledger_lock_path(&path);
@@ -3424,7 +3424,7 @@ mod tests {
     #[test]
     fn clear_alerts_hides_old_alerts_preserves_totals_and_surfaces_new_alerts() {
         let tmp = std::env::temp_dir().join(format!(
-            "fastsh-clear-alerts-{}-{}.jsonl",
+            "praxis-clear-alerts-{}-{}.jsonl",
             std::process::id(),
             now_unix_ms()
         ));

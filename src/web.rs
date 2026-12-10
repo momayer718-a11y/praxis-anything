@@ -129,7 +129,7 @@ fn build_http_client(resolver: Option<SsrfSafeResolver>) -> Result<Client, Strin
         .pool_max_idle_per_host(16)
         .redirect(reqwest::redirect::Policy::none())
         .user_agent(concat!(
-            "fastsh/",
+            "praxis/",
             env!("CARGO_PKG_VERSION"),
             " (Windows NT 10.0; Win64; x64)"
         ))
@@ -169,10 +169,10 @@ fn web_runtime() -> Result<&'static WebRuntime, String> {
 fn default_cache_dir() -> PathBuf {
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         if !local.trim().is_empty() {
-            return PathBuf::from(local).join("fastsh").join("cache").join("web");
+            return PathBuf::from(local).join("praxis").join("cache").join("web");
         }
     }
-    std::env::temp_dir().join("fastsh-web-cache")
+    std::env::temp_dir().join("praxis-web-cache")
 }
 
 /// Pure-Rust 128-bit FNV-1a hex digest for compact cache keys without extra crates.
@@ -2823,7 +2823,7 @@ async fn query_provider(
                 None => rt
                     .strict_client
                     .post("https://api.keenable.ai/v1/search/public")
-                    .header("X-Keenable-Title", "fastsh"),
+                    .header("X-Keenable-Title", "praxis"),
             };
             req.header(ACCEPT, "application/json")
                 .json(&body)
@@ -3236,7 +3236,7 @@ mod tests {
         assert!(arxiv_pdf_hint(&u3, "application/pdf").is_empty());
         assert!(arxiv_pdf_hint(&u1, "text/html").is_empty());
 
-        let tmp = std::env::temp_dir().join(format!("fastsh-web-split-cache-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("praxis-web-split-cache-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
         let rt = WebRuntime {
@@ -3336,7 +3336,7 @@ mod tests {
 
     #[tokio::test]
     async fn out_bare_parent_304_with_location_and_binary_atomic_cleanup() {
-        let bare_dir = std::env::temp_dir().join(format!("fastsh_web_bare_{}", std::process::id()));
+        let bare_dir = std::env::temp_dir().join(format!("praxis_web_bare_{}", std::process::id()));
         let _ = fs::remove_dir_all(&bare_dir);
         fs::create_dir_all(&bare_dir).unwrap();
         let mut bare_atomic = SafeAtomicFile::create(&bare_dir.join("bare_filename.md"), None, false).unwrap();
@@ -3426,7 +3426,7 @@ mod tests {
             res_304.stdout
         );
 
-        let bin_dir = std::env::temp_dir().join(format!("fastsh_web_bin_{}", std::process::id()));
+        let bin_dir = std::env::temp_dir().join(format!("praxis_web_bin_{}", std::process::id()));
         let _ = fs::remove_dir_all(&bin_dir);
         fs::create_dir_all(&bin_dir).unwrap();
         let bin_out = bin_dir.join("artifact.bin");
@@ -3631,7 +3631,7 @@ mod tests {
 
     #[tokio::test]
     async fn out_file_rejects_directories_streams_raw_over_2mb_and_enforces_cap() {
-        let base = std::env::temp_dir().join(format!("fastsh_web_out_p0_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_web_out_p0_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let root_dir = base.join("sandbox");
         let sub_dir = root_dir.join("existing_dir");
@@ -3837,7 +3837,7 @@ mod tests {
 
     #[test]
     fn web_cache_gc_evicts_expired_orphans_and_excess_bytes() {
-        let dir = std::env::temp_dir().join(format!("fastsh_web_gc_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("praxis_web_gc_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 
@@ -3890,7 +3890,7 @@ mod tests {
 
     #[test]
     fn web_cache_gc_preserves_unrelated_txt_and_meta_json() {
-        let dir = std::env::temp_dir().join(format!("fastsh_web_gc_unrelated_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("praxis_web_gc_unrelated_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 

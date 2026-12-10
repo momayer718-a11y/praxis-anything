@@ -1028,8 +1028,8 @@ fn is_builtin_opted_out_env(
         return false;
     }
     let val_opt = match env {
-        Some(map) => lookup_env_ci(map, "FASTSH_NO_BUILTIN").map(|v| v.to_string_lossy().into_owned()),
-        None => std::env::var_os("FASTSH_NO_BUILTIN").map(|v| v.to_string_lossy().into_owned()),
+        Some(map) => lookup_env_ci(map, "PRAXIS_NO_BUILTIN").map(|v| v.to_string_lossy().into_owned()),
+        None => std::env::var_os("PRAXIS_NO_BUILTIN").map(|v| v.to_string_lossy().into_owned()),
     };
     val_opt.is_some_and(|v| parse_no_builtin_opt_out(&v, spec.name))
 }
@@ -1039,7 +1039,7 @@ fn is_builtin_opted_out_state(spec: &BuiltinSpec, state: &ShellState) -> bool {
         return false;
     }
     state
-        .get_var(OsStr::new("FASTSH_NO_BUILTIN"))
+        .get_var(OsStr::new("PRAXIS_NO_BUILTIN"))
         .map(|v| v.to_string_lossy())
         .is_some_and(|v| parse_no_builtin_opt_out(&v, spec.name))
 }
@@ -1184,7 +1184,7 @@ impl ShellCommand for OptOutBuiltinCommand {
                 .is_some()
                 {
                     let _ = context.stderr.write_line(&format!(
-                        "[fastsh: {reason} — falling back to external '{}']",
+                        "[praxis: {reason} — falling back to external '{}']",
                         self.spec.name
                     ));
                     return ExternalWinCommand {
@@ -2387,8 +2387,8 @@ fn build_custom_commands(
 
 const BG_ASYNC_GRACE_MS: u64 = 150;
 const BG_ABORT_GRACE_MS: u64 = 20;
-const FG_DONE_INTERNAL: &str = "__fastsh_fg_done";
-const FG_EXIT_INTERNAL: &str = "__fastsh_fg_exit";
+const FG_DONE_INTERNAL: &str = "__praxis_fg_done";
+const FG_EXIT_INTERNAL: &str = "__praxis_fg_exit";
 const BG_SESSION_HINT: &str = "use session(action=\"start\") for persistent servers";
 
 struct FgAsyncTracker {
@@ -3706,8 +3706,8 @@ async fn try_direct_external(
             return Ok(None);
         }
     }
-    // Preserve live FASTSH_NO_BUILTIN propagation to nested child processes.
-    if std::env::var_os("FASTSH_NO_BUILTIN").is_some() {
+    // Preserve live PRAXIS_NO_BUILTIN propagation to nested child processes.
+    if std::env::var_os("PRAXIS_NO_BUILTIN").is_some() {
         return Ok(None);
     }
 
@@ -3944,7 +3944,7 @@ async fn try_direct_builtin(
     } else {
         HashMap::new()
     };
-    sync_live_env_var(&mut direct_env, "FASTSH_FALLBACK_ENCODING");
+    sync_live_env_var(&mut direct_env, "PRAXIS_FALLBACK_ENCODING");
     let (mut exit_code, mut stdout, mut stderr, mut used_external) =
         if spec.direct_tier == DirectTier::Instant {
             dispatch_subcommand(&lower, &args, cwd, &direct_env, &ctx, None)
@@ -4074,7 +4074,7 @@ async fn try_direct_builtin(
                     stdout = dec_out.text;
                     let ext_err = dec_err.text;
                     stderr = format!(
-                        "[fastsh: {reason} — falling back to external '{lower_owned}']\n{ext_err}"
+                        "[praxis: {reason} — falling back to external '{lower_owned}']\n{ext_err}"
                     );
                 }
                 Err(msg) => {
@@ -4252,10 +4252,10 @@ async fn run_command_with_root_env_and_files_cancel_opts(
     let abort_event = runner_win::create_manual_reset_event().ok().map(Arc::new);
 
     let mut env_vars = runner_win::cached_process_env();
-    if std::env::var_os("FASTSH_NO_BUILTIN").is_some() {
-        sync_live_env_var(&mut env_vars, "FASTSH_NO_BUILTIN");
+    if std::env::var_os("PRAXIS_NO_BUILTIN").is_some() {
+        sync_live_env_var(&mut env_vars, "PRAXIS_NO_BUILTIN");
     }
-    sync_live_env_var(&mut env_vars, "FASTSH_FALLBACK_ENCODING");
+    sync_live_env_var(&mut env_vars, "PRAXIS_FALLBACK_ENCODING");
     if let Some(extra) = extra_env {
         for (k, v) in extra {
             let stale_key = env_vars
@@ -4794,7 +4794,7 @@ mod tests {
     async fn unix_null_paths_variable_case_and_root_symlink_regressions() {
         use std::fs;
         use std::os::unix::fs::symlink;
-        let base = std::env::temp_dir().join(format!("fastsh-unix-path-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let base = std::env::temp_dir().join(format!("praxis-unix-path-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
         let root = base.join("root");
         let outside = base.join("outside");
         fs::create_dir_all(&root).unwrap();

@@ -1,13 +1,13 @@
 [package]
-name = "fastsh"
+name = "praxis"
 version = "1.4.2"
 edition = "2021"
 rust-version = "1.88"
 license = "MIT"
-description = "Praxis Anything experimental macOS CLI/MCP preview, derived from fastsh"
+description = "Praxis Anything experimental macOS CLI/MCP preview"
 repository = "https://github.com/momayer718-a11y/praxis-anything"
 readme = "README.md"
-keywords = ["windows", "mcp", "shell", "cli", "ai"]
+keywords = ["macos", "mcp", "shell", "cli", "ai"]
 categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]

@@ -1303,23 +1303,23 @@ impl DoctorTempFixture {
         static DOCTOR_SEQ: AtomicU64 = AtomicU64::new(1);
         let pid = std::process::id();
         let seq = DOCTOR_SEQ.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("fastsh_doctor_{pid}_{seq}"));
+        let dir = std::env::temp_dir().join(format!("praxis_doctor_{pid}_{seq}"));
         let _ = std::fs::remove_dir_all(&dir);
         let sub = dir.join("src");
         std::fs::create_dir_all(&sub).ok()?;
         std::fs::write(
             sub.join("main.rs"),
-            "fn main() {\n    println!(\"fastsh doctor probe\");\n}\n",
+            "fn main() {\n    println!(\"praxis doctor probe\");\n}\n",
         )
         .ok()?;
         std::fs::write(
             sub.join("lib.rs"),
-            "pub const NAME: &str = \"fastsh\";\npub fn check() -> bool { true }\n",
+            "pub const NAME: &str = \"praxis\";\npub fn check() -> bool { true }\n",
         )
         .ok()?;
         std::fs::write(
             dir.join("README.md"),
-            "# fastsh fixture\nDisposable probe directory for fastsh doctor.\n",
+            "# praxis fixture\nDisposable probe directory for praxis doctor.\n",
         )
         .ok()?;
         Some(Self { path: dir })
@@ -1361,7 +1361,7 @@ pub async fn run_doctor() -> String {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
     let mut report = String::new();
-    report.push_str("fastsh doctor\n");
+    report.push_str("praxis doctor\n");
     report.push_str("=============\n");
     report.push_str(&format!("Binary:   {exe_path}\n"));
     report.push_str(&format!(
@@ -1388,7 +1388,7 @@ pub async fn run_doctor() -> String {
         }
     }
 
-    // Isolate all filesystem probes inside a tiny disposable temp fixture so `fastsh doctor`
+    // Isolate all filesystem probes inside a tiny disposable temp fixture so `praxis doctor`
     // never triggers repo-wide `rg` or `ls` walks on arbitrary `cwd`.
     let fixture = DoctorTempFixture::create();
     let probe_cwd: Option<String> = fixture
@@ -1424,14 +1424,14 @@ pub async fn run_doctor() -> String {
     let burst_out = shell::run_batch(jobs, None).await;
 
     // 2b. Piped rg self-check & 6x parallel rg (cold vs warm cache on tiny disposable fixture)
-    let pipe_rg = shell::run_command("echo fastsh_ok | rg fastsh_ok", probe_cwd_ref, None).await;
+    let pipe_rg = shell::run_command("echo praxis_ok | rg praxis_ok", probe_cwd_ref, None).await;
     let pipe_ok = pipe_rg
-        .map(|o| o.exit_code == 0 && o.stdout.trim() == "fastsh_ok")
+        .map(|o| o.exit_code == 0 && o.stdout.trim() == "praxis_ok")
         .unwrap_or(false);
     let rg_jobs: Vec<BatchJob> = (0..6)
         .map(|_| BatchJob {
             id: None,
-            cmd: "rg -c \"fastsh\" .".to_string(),
+            cmd: "rg -c \"praxis\" .".to_string(),
             cwd: probe_cwd.clone(),
             timeout_ms: Some(5000),
             after: Vec::new(),
@@ -1479,7 +1479,7 @@ pub async fn run_doctor() -> String {
     let ps_note = match ps_res {
         Ok(o) if o.exit_code == 0 => {
             let ratio = ps_ms / builtin_med.max(0.05);
-            format!("{ps_ms:.1} ms ({ratio:.0}x slower than fastsh built-in)")
+            format!("{ps_ms:.1} ms ({ratio:.0}x slower than praxis built-in)")
         }
         _ => "unavailable".to_string(),
     };
@@ -1917,7 +1917,7 @@ mod tests {
     #[test]
     fn session_routes_env_vars_and_question_bracket_args_without_raw_cmd() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_session_route_{}_{}",
+            "praxis_session_route_{}_{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -2312,7 +2312,7 @@ mod tests {
     #[tokio::test]
     async fn doctor_is_isolated_from_cwd_and_excludes_domain_tools() {
         let report = run_doctor().await;
-        assert!(report.contains("fastsh doctor"), "got: {report}");
+        assert!(report.contains("praxis doctor"), "got: {report}");
         assert!(
             report.contains("piped `| rg` self-test:") && report.contains("PASS"),
             "missing piped | rg PASS marker: {report}"
@@ -2328,7 +2328,7 @@ mod tests {
             .filter(|e| {
                 e.file_name()
                     .to_string_lossy()
-                    .starts_with(&format!("fastsh_doctor_{}_", std::process::id()))
+                    .starts_with(&format!("praxis_doctor_{}_", std::process::id()))
             })
             .collect();
         assert!(

@@ -470,34 +470,34 @@ fn render_rule_content(
     let mut out = String::new();
     if always_on_frontmatter {
         out.push_str(
-            "---\ntrigger: always_on\ndescription: \"Task-based Windows command, search, and web doc routing via fastsh MCP.\"\n---\n\n",
+            "---\ntrigger: always_on\ndescription: \"Task-based Windows command, search, and web doc routing via praxis MCP.\"\n---\n\n",
         );
     }
     let (tools_list, batch_name, session_name, native_list) = if mcp_prefixed {
         (
-            "`mcp__fastsh__run`, `mcp__fastsh__run_batch`, `mcp__fastsh__session`",
-            "`mcp__fastsh__run_batch`",
-            "`mcp__fastsh__session(action=\"start\", wait_for=\"READY\"|\"port:3000\")`",
+            "`mcp__praxis__run`, `mcp__praxis__run_batch`, `mcp__praxis__session`",
+            "`mcp__praxis__run_batch`",
+            "`mcp__praxis__session(action=\"start\", wait_for=\"READY\"|\"port:3000\")`",
             "built-in `bash`/`powershell`/`pwsh`",
         )
     } else if always_on_frontmatter {
         (
-            "`call_mcp_tool` with `ServerName: \"fastsh\"` and `ToolName: \"run\" | \"run_batch\" | \"session\"`",
-            "`call_mcp_tool(ServerName=\"fastsh\", ToolName=\"run_batch\")`",
-            "`call_mcp_tool(ServerName=\"fastsh\", ToolName=\"session\", Arguments={action:\"start\", wait_for:\"READY\"|\"port:3000\"})`",
+            "`call_mcp_tool` with `ServerName: \"praxis\"` and `ToolName: \"run\" | \"run_batch\" | \"session\"`",
+            "`call_mcp_tool(ServerName=\"praxis\", ToolName=\"run_batch\")`",
+            "`call_mcp_tool(ServerName=\"praxis\", ToolName=\"session\", Arguments={action:\"start\", wait_for:\"READY\"|\"port:3000\"})`",
             "PowerShell (`run_command`)",
         )
     } else {
         (
             "`run`, `run_batch`, `session`",
-            "`fastsh/run_batch`",
+            "`praxis/run_batch`",
             "`session(action=\"start\", wait_for=\"READY\"|\"port:3000\")`",
             "PowerShell or Bash",
         )
     };
-    out.push_str("# fastsh Usage (Windows)\n");
+    out.push_str("# praxis Usage (Windows)\n");
     out.push_str(&format!(
-        "- Use `fastsh` MCP ({tools_list}) instead of {native_list} for local code/file searches, log/JSON inspection, multi-step checks, git/build/test runs, and web fetches.\n"
+        "- Use `praxis` MCP ({tools_list}) instead of {native_list} for local code/file searches, log/JSON inspection, multi-step checks, git/build/test runs, and web fetches.\n"
     ));
     out.push_str(&format!(
         "- Batch independent lookups in 1 call with {batch_name} (`cwd` + `cmds: [...]`), or chain dependent steps via `jobs: [{{id, cmd, after: [\"prev\"]}}]` (`$OUT_prev` / `$FILE_prev`).\n"
@@ -515,11 +515,11 @@ fn render_rule_content(
         "- Background servers/REPLs: {session_name}, then `read`, `write`, `kill`.\n"
     ));
     out.push_str(
-        "- If `fastsh` reports `shell parse error` or `unsupported flag`, fall back immediately to the native shell or bypass a shadowed built-in with `FASTSH_NO_BUILTIN=<tool>`.\n",
+        "- If `praxis` reports `shell parse error` or `unsupported flag`, fall back immediately to the native shell or bypass a shadowed built-in with `PRAXIS_NO_BUILTIN=<tool>`.\n",
     );
     if always_on_frontmatter {
         out.push_str(
-            "- Antigravity subagents and `/swarm` workers: enable MCP via `define_subagent(..., EnableMCPTools: true)` or `TypeName: \"self\"`, and invoke `call_mcp_tool` (`ServerName: \"fastsh\"`). If a subagent or worker has no MCP tools, run `fastsh run \"<cmd>\"` (or `& \"$env:LOCALAPPDATA\\fastsh\\fastsh.exe\" run \"<cmd>\"`) instead of writing raw PowerShell.\n",
+            "- Antigravity subagents and `/swarm` workers: enable MCP via `define_subagent(..., EnableMCPTools: true)` or `TypeName: \"self\"`, and invoke `call_mcp_tool` (`ServerName: \"praxis\"`). If a subagent or worker has no MCP tools, run `praxis run \"<cmd>\"` (or `& \"$env:LOCALAPPDATA\\praxis\\praxis.exe\" run \"<cmd>\"`) instead of writing raw PowerShell.\n",
         );
     }
     if include_allow_shell {
@@ -530,17 +530,17 @@ fn render_rule_content(
     out
 }
 
-const RULE_BLOCK_START: &str = "<!-- fastsh:start -->";
-const RULE_BLOCK_END: &str = "<!-- fastsh:end -->";
-const DSH_MCP_START: &str = "# fastsh:start";
-const DSH_MCP_END: &str = "# fastsh:end";
-const DSH_HOOK_START: &str = "# fastsh-hook:start";
-const DSH_HOOK_END: &str = "# fastsh-hook:end";
+const RULE_BLOCK_START: &str = "<!-- praxis:start -->";
+const RULE_BLOCK_END: &str = "<!-- praxis:end -->";
+const DSH_MCP_START: &str = "# praxis:start";
+const DSH_MCP_END: &str = "# praxis:end";
+const DSH_HOOK_START: &str = "# praxis-hook:start";
+const DSH_HOOK_END: &str = "# praxis-hook:end";
 
-const MANAGED_JS_MARKER: &str = "// Managed by fastsh";
+const MANAGED_JS_MARKER: &str = "// Managed by praxis";
 
-const DSH_GUARD_JS: &str = r#"// Managed by fastsh (`fastsh install --with-rules`). Remove with `fastsh uninstall`.
-export const name = 'fastsh-guard';
+const DSH_GUARD_JS: &str = r#"// Managed by praxis (`praxis install --with-rules`). Remove with `praxis uninstall`.
+export const name = 'praxis-guard';
 export const inject = ['tools'];
 
 function envFlagEnabled(name) {
@@ -550,10 +550,10 @@ function envFlagEnabled(name) {
 
 export function apply(ctx) {
   ctx.tools.guard((exec) => {
-    if (envFlagEnabled('FASTSH_DISABLE_HOOK')) return undefined;
+    if (envFlagEnabled('PRAXIS_DISABLE_HOOK')) return undefined;
     const toolName = exec?.name;
     if (toolName !== 'bash' && toolName !== 'powershell' && toolName !== 'pwsh') return undefined;
-    if (!ctx.tools.get('mcp__fastsh__run', exec?.agent)) return undefined;
+    if (!ctx.tools.get('mcp__praxis__run', exec?.agent)) return undefined;
     const args = exec?.arguments && typeof exec.arguments === 'object' ? exec.arguments : {};
     if (args.run_in_background || args.runInBackground) return undefined;
     const cmd = String(args.command ?? args.cmd ?? '').trim();
@@ -561,20 +561,20 @@ export function apply(ctx) {
     const low = cmd.toLowerCase();
     if (
       low.includes('# allow-shell') ||
-      low.includes('fastsh_allow_shell') ||
-      low.includes('fastsh.exe') ||
-      low.includes('fastsh-windows') ||
-      low.includes('fastsh install') ||
-      low.includes('fastsh uninstall')
+      low.includes('praxis_allow_shell') ||
+      low.includes('praxis.exe') ||
+      low.includes('praxis-windows') ||
+      low.includes('praxis install') ||
+      low.includes('praxis uninstall')
     ) {
       return undefined;
     }
-    return 'Blocked by fastsh guard: use fastsh MCP (`mcp__fastsh__run`, `mcp__fastsh__run_batch`, or `mcp__fastsh__session`) instead of built-in `bash`/`powershell`/`pwsh`. Include `# allow-shell` only if an interactive TTY or host-only shell env is strictly required.';
+    return 'Blocked by praxis guard: use praxis MCP (`mcp__praxis__run`, `mcp__praxis__run_batch`, or `mcp__praxis__session`) instead of built-in `bash`/`powershell`/`pwsh`. Include `# allow-shell` only if an interactive TTY or host-only shell env is strictly required.';
   });
 }
 "#;
 
-const PI_GUARD_TS: &str = r##"// Managed by fastsh (`fastsh install --with-rules`). Remove with `fastsh uninstall`.
+const PI_GUARD_TS: &str = r##"// Managed by praxis (`praxis install --with-rules`). Remove with `praxis uninstall`.
 type PiApi = {
   on(event: "tool_call", handler: (event: { toolName?: string; input?: Record<string, unknown> }) => unknown): void;
   getActiveTools?: () => string[];
@@ -584,11 +584,11 @@ type PiApi = {
 const SHELL_TOOLS = ["bash", "powershell", "pwsh"];
 const ALLOW_TOKENS = [
   "# allow-shell",
-  "fastsh_allow_shell",
-  "fastsh.exe",
-  "fastsh-windows",
-  "fastsh install",
-  "fastsh uninstall",
+  "praxis_allow_shell",
+  "praxis.exe",
+  "praxis-windows",
+  "praxis install",
+  "praxis uninstall",
 ];
 
 function envFlagEnabled(name: string): boolean {
@@ -596,23 +596,23 @@ function envFlagEnabled(name: string): boolean {
   return Boolean(v && v !== "0" && v !== "false" && v !== "no" && v !== "off");
 }
 
-function fastshActive(pi: PiApi): boolean {
+function praxisActive(pi: PiApi): boolean {
   try {
     if (typeof pi.getActiveTools === "function") {
-      return pi.getActiveTools().includes("mcp__fastsh__run");
+      return pi.getActiveTools().includes("mcp__praxis__run");
     }
     return typeof pi.getAllTools === "function"
-      && pi.getAllTools().some((tool) => tool.name === "mcp__fastsh__run");
+      && pi.getAllTools().some((tool) => tool.name === "mcp__praxis__run");
   } catch {
     return false;
   }
 }
 
-export default function fastshGuard(pi: PiApi) {
+export default function praxisGuard(pi: PiApi) {
   pi.on("tool_call", (event) => {
     if (!event.toolName || !SHELL_TOOLS.includes(event.toolName)) return;
-    if (envFlagEnabled("FASTSH_DISABLE_HOOK")) return;
-    if (!fastshActive(pi)) return;
+    if (envFlagEnabled("PRAXIS_DISABLE_HOOK")) return;
+    if (!praxisActive(pi)) return;
     const input = event.input ?? {};
     if (input.run_in_background || input.runInBackground) return;
     const cmd = String(input.command ?? input.cmd ?? "").trim();
@@ -622,7 +622,7 @@ export default function fastshGuard(pi: PiApi) {
     return {
       block: true,
       reason:
-        "Blocked by fastsh guard: use fastsh MCP (`mcp__fastsh__run`, `mcp__fastsh__run_batch`, or `mcp__fastsh__session`) instead of built-in `bash`/`powershell`/`pwsh`. Include `# allow-shell` only if an interactive TTY or host-only shell env is strictly required.",
+        "Blocked by praxis guard: use praxis MCP (`mcp__praxis__run`, `mcp__praxis__run_batch`, or `mcp__praxis__session`) instead of built-in `bash`/`powershell`/`pwsh`. Include `# allow-shell` only if an interactive TTY or host-only shell env is strictly required.",
     };
   });
 }
@@ -630,12 +630,12 @@ export default function fastshGuard(pi: PiApi) {
 
 const NATIVE_SHELL_ALLOW_TOKENS: &[&str] = &[
     "# allow-shell",
-    "fastsh_allow_shell",
+    "praxis_allow_shell",
     "antigravity_",
-    "fastsh.exe",
-    "fastsh-windows",
-    "fastsh install",
-    "fastsh uninstall",
+    "praxis.exe",
+    "praxis-windows",
+    "praxis install",
+    "praxis uninstall",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -669,14 +669,14 @@ fn deny_json(host: HookHost) -> String {
     match host {
         HookHost::Antigravity => serde_json::to_string(&json!({
             "decision": "deny",
-            "reason": "Blocked by fastsh hook: use call_mcp_tool with ServerName \"fastsh\" (run, run_batch, or session) instead of built-in run_command. In subagents or /swarm workers without MCP tools, run `fastsh run \"<cmd>\"` (or `& \"$env:LOCALAPPDATA\\fastsh\\fastsh.exe\" run \"<cmd>\"`). Include `# allow-shell` only if an interactive TTY or host-only shell env is strictly required."
+            "reason": "Blocked by praxis hook: use call_mcp_tool with ServerName \"praxis\" (run, run_batch, or session) instead of built-in run_command. In subagents or /swarm workers without MCP tools, run `praxis run \"<cmd>\"` (or `& \"$env:LOCALAPPDATA\\praxis\\praxis.exe\" run \"<cmd>\"`). Include `# allow-shell` only if an interactive TTY or host-only shell env is strictly required."
         }))
-        .unwrap_or_else(|_| r#"{"decision":"deny","reason":"Use fastsh MCP instead of run_command."}"#.to_string()),
+        .unwrap_or_else(|_| r#"{"decision":"deny","reason":"Use praxis MCP instead of run_command."}"#.to_string()),
         HookHost::ClaudeCode | HookHost::Zcode => serde_json::to_string(&json!({
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
-                "permissionDecisionReason": "Blocked by fastsh hook: use fastsh MCP (run, run_batch, or session) instead of built-in Bash. Include `# allow-shell` only if an interactive TTY is strictly required."
+                "permissionDecisionReason": "Blocked by praxis hook: use praxis MCP (run, run_batch, or session) instead of built-in Bash. Include `# allow-shell` only if an interactive TTY is strictly required."
             }
         }))
         .unwrap_or_else(|_| "{}".to_string()),
@@ -689,7 +689,7 @@ fn is_hook_disabled_str(v: &str) -> bool {
 }
 
 fn is_hook_disabled() -> bool {
-    env_flag_enabled("FASTSH_DISABLE_HOOK")
+    env_flag_enabled("PRAXIS_DISABLE_HOOK")
 }
 
 fn is_hook_host_configured(host: HookHost, homes: &HomePaths) -> bool {
@@ -703,12 +703,12 @@ fn is_hook_host_configured(host: HookHost, homes: &HomePaths) -> bool {
         .any(|t| t.id == target_id && t.detected && is_target_configured(&t))
 }
 
-fn is_direct_fastsh_cli_invocation(low: &str) -> bool {
+fn is_direct_praxis_cli_invocation(low: &str) -> bool {
     let s = low.strip_prefix('&').map(str::trim_start).unwrap_or(low);
     let rest = s
-        .strip_prefix("fastsh")
-        .or_else(|| s.strip_prefix("\"fastsh\""))
-        .or_else(|| s.strip_prefix("'fastsh'"));
+        .strip_prefix("praxis")
+        .or_else(|| s.strip_prefix("\"praxis\""))
+        .or_else(|| s.strip_prefix("'praxis'"));
     matches!(rest.and_then(|r| r.as_bytes().first()), Some(b' ' | b'\t'))
 }
 
@@ -718,7 +718,7 @@ fn should_allow_native_shell(cmd: &str, is_daemon: bool) -> bool {
         return true;
     }
     let low = trimmed.to_ascii_lowercase();
-    is_direct_fastsh_cli_invocation(&low)
+    is_direct_praxis_cli_invocation(&low)
         || NATIVE_SHELL_ALLOW_TOKENS.iter().any(|tok| low.contains(tok))
 }
 
@@ -861,15 +861,15 @@ fn is_target_configured(t: &AgentTarget) -> bool {
     };
     match t.kind {
         ConfigKindSpec::JsonServers { path, shape, .. } => {
-            json_servers_has_fastsh(&raw, path, shape)
+            json_servers_has_praxis(&raw, path, shape)
         }
-        ConfigKindSpec::TomlServers => has_codex_fastsh_section(&raw),
-        ConfigKindSpec::DshCordisYaml => dsh_cordis_has_fastsh(&raw),
-        ConfigKindSpec::YamlMapServers { section } => has_yaml_map_entry(&raw, section, "fastsh"),
+        ConfigKindSpec::TomlServers => has_codex_praxis_section(&raw),
+        ConfigKindSpec::DshCordisYaml => dsh_cordis_has_praxis(&raw),
+        ConfigKindSpec::YamlMapServers { section } => has_yaml_map_entry(&raw, section, "praxis"),
     }
 }
 
-/// Inspects detected AI hosts and whether `fastsh` is configured in their MCP config (zero PII paths).
+/// Inspects detected AI hosts and whether `praxis` is configured in their MCP config (zero PII paths).
 pub fn inspect_agent_status() -> Vec<AgentStatus> {
     let Ok(homes) = HomePaths::from_env() else {
         return Vec::new();
@@ -1120,7 +1120,7 @@ pub fn run_install_with_opts(
     run_install_filtered(homes, source_exe, dry_run, root, with_rules, no_hooks, None)
 }
 
-/// Agent ids accepted by `fastsh install --only` (the [`AGENTS`] registry ids).
+/// Agent ids accepted by `praxis install --only` (the [`AGENTS`] registry ids).
 pub fn agent_ids() -> Vec<&'static str> {
     AGENTS.iter().map(|a| a.id).collect()
 }
@@ -1146,7 +1146,7 @@ pub fn run_install_filtered(
     }
     let allowed = |id: &str| only.is_none_or(|ids| ids.iter().any(|x| x == id));
     let start = Instant::now();
-    let target_exe = homes.local_appdata.join("fastsh").join("fastsh.exe");
+    let target_exe = homes.local_appdata.join("praxis").join("praxis.exe");
 
     let same_exe = match (
         crate::shell::canonicalize_clean(source_exe),
@@ -1158,9 +1158,9 @@ pub fn run_install_filtered(
 
     let mut out = String::new();
     if dry_run {
-        out.push_str("fastsh install (dry-run — no files modified)\n");
+        out.push_str("praxis install (dry-run — no files modified)\n");
     } else {
-        out.push_str("fastsh install\n");
+        out.push_str("praxis install\n");
     }
     out.push_str("==============\n");
 
@@ -1254,7 +1254,7 @@ pub fn run_install_filtered(
             ConfigKindSpec::TomlServers => upsert_codex_toml_config(&t.config_path, &config_exe, &args),
             ConfigKindSpec::DshCordisYaml => upsert_dsh_cordis_yaml(&t.config_path, &config_exe, &args),
             ConfigKindSpec::YamlMapServers { section } => {
-                upsert_yaml_map_entry(&t.config_path, section, "fastsh", &config_exe, &args)
+                upsert_yaml_map_entry(&t.config_path, section, "praxis", &config_exe, &args)
             }
         };
         match res {
@@ -1283,10 +1283,10 @@ pub fn run_install_filtered(
     if detected_count == 0 {
         out.push_str("\nNo supported AI agent config directories detected.\n");
     } else if dry_run || succeeded_count > 0 {
-        out.push_str("\nRestart your AI agent (or reload MCP servers) to activate `fastsh`.\n");
+        out.push_str("\nRestart your AI agent (or reload MCP servers) to activate `praxis`.\n");
         if !with_rules {
             out.push_str(
-                "Tip: Run `fastsh install --with-rules` so supported agents (including Codex CLI) prefer `fastsh` over their built-in shell.\n",
+                "Tip: Run `praxis install --with-rules` so supported agents (including Codex CLI) prefer `praxis` over their built-in shell.\n",
             );
         }
     }
@@ -1507,9 +1507,9 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
     let mut out = String::new();
     let mut warnings: Vec<String> = Vec::new();
     if dry_run {
-        out.push_str("fastsh uninstall (dry-run — no files modified)\n");
+        out.push_str("praxis uninstall (dry-run — no files modified)\n");
     } else {
-        out.push_str("fastsh uninstall\n");
+        out.push_str("praxis uninstall\n");
     }
     out.push_str("================\n\nAgents:\n");
 
@@ -1523,12 +1523,12 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
             if matches!(t.kind, ConfigKindSpec::DshCordisYaml) {
                 match check_marked_block(&t.config_path, DSH_MCP_START, DSH_MCP_END) {
                     Ok(true) => out.push_str(&format!(
-                        "  ✔ {:<15} would remove fastsh from {}\n",
+                        "  ✔ {:<15} would remove praxis from {}\n",
                         t.name,
                         t.config_path.display()
                     )),
                     Ok(false) => out.push_str(&format!(
-                        "  - {:<15} fastsh not present ({})\n",
+                        "  - {:<15} praxis not present ({})\n",
                         t.name,
                         t.config_path.display()
                     )),
@@ -1542,13 +1542,13 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
                 let has_entry = is_target_configured(t);
                 if has_entry {
                     out.push_str(&format!(
-                        "  ✔ {:<15} would remove fastsh from {}\n",
+                        "  ✔ {:<15} would remove praxis from {}\n",
                         t.name,
                         t.config_path.display()
                     ));
                 } else {
                     out.push_str(&format!(
-                        "  - {:<15} fastsh not present ({})\n",
+                        "  - {:<15} praxis not present ({})\n",
                         t.name,
                         t.config_path.display()
                     ));
@@ -1562,17 +1562,17 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
             ConfigKindSpec::TomlServers => remove_codex_toml_config(&t.config_path),
             ConfigKindSpec::DshCordisYaml => remove_dsh_cordis_yaml(&t.config_path),
             ConfigKindSpec::YamlMapServers { section } => {
-                remove_yaml_map_entry(&t.config_path, section, "fastsh")
+                remove_yaml_map_entry(&t.config_path, section, "praxis")
             }
         };
         match res {
             Ok(true) => out.push_str(&format!(
-                "  ✔ {:<15} removed fastsh from {}\n",
+                "  ✔ {:<15} removed praxis from {}\n",
                 t.name,
                 t.config_path.display()
             )),
             Ok(false) => out.push_str(&format!(
-                "  - {:<15} fastsh not present ({})\n",
+                "  - {:<15} praxis not present ({})\n",
                 t.name,
                 t.config_path.display()
             )),
@@ -1616,7 +1616,7 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
                     if dry_run {
                         match check_marked_block(&path, RULE_BLOCK_START, RULE_BLOCK_END) {
                             Ok(true) => out.push_str(&format!(
-                                "  ✔ would remove fastsh rules from {}\n",
+                                "  ✔ would remove praxis rules from {}\n",
                                 path.display()
                             )),
                             Ok(false) => {}
@@ -1634,7 +1634,7 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
                             EmptyFilePolicy::DeleteFile,
                         ) {
                             Ok(true) => out.push_str(&format!(
-                                "  ✔ removed fastsh rules from {}\n",
+                                "  ✔ removed praxis rules from {}\n",
                                 path.display()
                             )),
                             Ok(false) => {}
@@ -1653,7 +1653,7 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
     let active_hooks: Vec<HookTarget> = detect_hook_targets(homes, &targets, true)
         .into_iter()
         .filter(|h| match h {
-            HookTarget::Json { path, kind, .. } => json_hook_has_fastsh(path, *kind),
+            HookTarget::Json { path, kind, .. } => json_hook_has_praxis(path, *kind),
             HookTarget::Standalone {
                 path,
                 marker,
@@ -1673,11 +1673,11 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
             match h {
                 HookTarget::Json { path, kind, .. } => {
                     if dry_run {
-                        out.push_str(&format!("  ✔ would remove fastsh hook from {}\n", path.display()));
+                        out.push_str(&format!("  ✔ would remove praxis hook from {}\n", path.display()));
                     } else {
                         match remove_json_hook(&path, kind) {
                             Ok(true) => out.push_str(&format!(
-                                "  ✔ removed fastsh hook from {}\n",
+                                "  ✔ removed praxis hook from {}\n",
                                 path.display()
                             )),
                             Ok(false) => {}
@@ -1699,7 +1699,7 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
                         if let Some(cordis) = cordis_patch {
                             match check_marked_block(&cordis, DSH_HOOK_START, DSH_HOOK_END) {
                                 Ok(_) => out.push_str(&format!(
-                                    "  ✔ would remove fastsh guard from {} and {}\n",
+                                    "  ✔ would remove praxis guard from {} and {}\n",
                                     cordis.display(),
                                     path.display()
                                 )),
@@ -1718,7 +1718,7 @@ pub fn run_uninstall_with_paths(homes: &HomePaths, dry_run: bool) -> Result<Stri
                             Ok(true) => {
                                 if let Some(cordis) = cordis_patch {
                                     out.push_str(&format!(
-                                        "  ✔ removed fastsh guard from {} and {}\n",
+                                        "  ✔ removed praxis guard from {} and {}\n",
                                         cordis.display(),
                                         path.display()
                                     ));
@@ -1814,7 +1814,7 @@ fn start_menu_shortcut_path(homes: &HomePaths) -> PathBuf {
         .join("Windows")
         .join("Start Menu")
         .join("Programs")
-        .join("fastsh.lnk")
+        .join("praxis.lnk")
 }
 
 #[cfg(windows)]
@@ -1973,7 +1973,7 @@ fn create_start_menu_shortcut(shortcut_path: &Path, target_exe: &Path) -> Result
     let empty_w = to_wide_z("");
     set_str_slot(11, "IShellLinkW::SetArguments", &empty_w)?;
 
-    let desc_w = to_wide_z("fastsh — Local AI agent savings dashboard");
+    let desc_w = to_wide_z("praxis — Local AI agent savings dashboard");
     set_str_slot(7, "IShellLinkW::SetDescription", &desc_w)?;
 
     let set_icon: unsafe extern "system" fn(*mut c_void, *const u16, i32) -> i32 =
@@ -2079,7 +2079,7 @@ fn ensure_backup(path: &Path) -> Result<bool, String> {
         return Ok(false);
     }
     let mut bak = path.as_os_str().to_os_string();
-    bak.push(".fastsh.bak");
+    bak.push(".praxis.bak");
     let bak_path = PathBuf::from(bak);
     if bak_path.exists() {
         return Ok(false);
@@ -2216,11 +2216,11 @@ fn parse_json_str(raw: &str) -> Result<Value, String> {
     serde_json::from_str::<Value>(&clean).map_err(|e| format!("invalid JSON: {e}"))
 }
 
-fn json_servers_has_fastsh(raw: &str, path: &[&str], shape: JsonServerShape) -> bool {
+fn json_servers_has_praxis(raw: &str, path: &[&str], shape: JsonServerShape) -> bool {
     let Ok(val) = parse_json_str(raw) else {
         return false;
     };
-    let Some(entry) = json_get_path(&val, path).and_then(|s| s.get("fastsh")) else {
+    let Some(entry) = json_get_path(&val, path).and_then(|s| s.get("praxis")) else {
         return false;
     };
     match shape {
@@ -2249,7 +2249,7 @@ fn upsert_json_servers(
     }
     let servers_obj = json_ensure_obj_path(&mut root_val, json_path)?;
     let mut entry = servers_obj
-        .get("fastsh")
+        .get("praxis")
         .and_then(|v| v.as_object())
         .cloned()
         .unwrap_or_default();
@@ -2291,7 +2291,7 @@ fn upsert_json_servers(
             }
         }
     }
-    servers_obj.insert("fastsh".to_string(), Value::Object(entry));
+    servers_obj.insert("praxis".to_string(), Value::Object(entry));
     write_json_pretty(file_path, &root_val)
 }
 
@@ -2305,7 +2305,7 @@ fn remove_json_servers(file_path: &Path, json_path: &[&str]) -> Result<bool, Str
     let Some(servers_obj) = json_get_obj_path_mut(&mut root_val, json_path) else {
         return Ok(false);
     };
-    if servers_obj.remove("fastsh").is_none() {
+    if servers_obj.remove("praxis").is_none() {
         return Ok(false);
     }
     let _ = write_json_pretty(file_path, &root_val)?;
@@ -2342,13 +2342,13 @@ fn claude_code_hook_command(target_exe: &Path) -> String {
     format!("\"{fwd}\" hook claude-code")
 }
 
-fn is_fastsh_json_hook_item(kind: JsonHookKind, h: &Value) -> bool {
+fn is_praxis_json_hook_item(kind: JsonHookKind, h: &Value) -> bool {
     let cmd = h
         .get("command")
         .and_then(|c| c.as_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if !cmd.contains("fastsh") {
+    if !cmd.contains("praxis") {
         return false;
     }
     match kind {
@@ -2366,25 +2366,25 @@ fn is_fastsh_json_hook_item(kind: JsonHookKind, h: &Value) -> bool {
     }
 }
 
-fn is_fastsh_json_hook_entry(kind: JsonHookKind, entry: &Value) -> bool {
+fn is_praxis_json_hook_entry(kind: JsonHookKind, entry: &Value) -> bool {
     entry
         .get("hooks")
         .and_then(|v| v.as_array())
-        .is_some_and(|arr| arr.iter().any(|h| is_fastsh_json_hook_item(kind, h)))
+        .is_some_and(|arr| arr.iter().any(|h| is_praxis_json_hook_item(kind, h)))
 }
 
-fn json_hook_has_fastsh(path: &Path, kind: JsonHookKind) -> bool {
+fn json_hook_has_praxis(path: &Path, kind: JsonHookKind) -> bool {
     let Ok(val) = read_json_object_or_empty(path) else {
         return false;
     };
     let arr_path: &[&str] = match kind {
-        JsonHookKind::Antigravity => return val.get("fastsh-enforce").is_some(),
+        JsonHookKind::Antigravity => return val.get("praxis-enforce").is_some(),
         JsonHookKind::ClaudeCode => &["hooks", "PreToolUse"],
         JsonHookKind::Zcode => &["hooks", "events", "PreToolUse"],
     };
     json_get_path(&val, arr_path)
         .and_then(|p| p.as_array())
-        .is_some_and(|arr| arr.iter().any(|e| is_fastsh_json_hook_entry(kind, e)))
+        .is_some_and(|arr| arr.iter().any(|e| is_praxis_json_hook_entry(kind, e)))
 }
 
 fn upsert_json_hook(path: &Path, kind: JsonHookKind, target_exe: &Path) -> Result<bool, String> {
@@ -2394,7 +2394,7 @@ fn upsert_json_hook(path: &Path, kind: JsonHookKind, target_exe: &Path) -> Resul
         .ok_or_else(|| "top-level hooks JSON value must be an object".to_string())?;
     if kind == JsonHookKind::Antigravity {
         root_obj.insert(
-            "fastsh-enforce".to_string(),
+            "praxis-enforce".to_string(),
             json!({
                 "PreToolUse": [{
                     "matcher": "run_command",
@@ -2442,11 +2442,11 @@ fn upsert_json_hook(path: &Path, kind: JsonHookKind, target_exe: &Path) -> Resul
         .as_array_mut()
         .ok_or_else(|| "`PreToolUse` must be a JSON array".to_string())?;
 
-    if let Some(existing) = pre_arr.iter_mut().find(|e| is_fastsh_json_hook_entry(kind, e)) {
+    if let Some(existing) = pre_arr.iter_mut().find(|e| is_praxis_json_hook_entry(kind, e)) {
         if let Some(hooks) = existing.get_mut("hooks").and_then(|v| v.as_array_mut()) {
             let mut updated_first = false;
             hooks.retain_mut(|item| {
-                if is_fastsh_json_hook_item(kind, item) {
+                if is_praxis_json_hook_item(kind, item) {
                     if !updated_first {
                         *item = hook_item.clone();
                         updated_first = true;
@@ -2477,7 +2477,7 @@ fn remove_json_hook(path: &Path, kind: JsonHookKind) -> Result<bool, String> {
         return Ok(false);
     };
     if kind == JsonHookKind::Antigravity {
-        if root_obj.remove("fastsh-enforce").is_none() {
+        if root_obj.remove("praxis-enforce").is_none() {
             return Ok(false);
         }
         let _ = write_json_pretty(path, &root_val)?;
@@ -2501,7 +2501,7 @@ fn remove_json_hook(path: &Path, kind: JsonHookKind) -> Result<bool, String> {
             return true;
         };
         let before = hooks.len();
-        hooks.retain(|h| !is_fastsh_json_hook_item(kind, h));
+        hooks.retain(|h| !is_praxis_json_hook_item(kind, h));
         if hooks.len() == before {
             true
         } else {
@@ -2566,7 +2566,7 @@ fn strip_marked_lines(
     if inside {
         let start_line = start_line.unwrap_or(1);
         return Err(format!(
-            "unclosed marker block `{start_marker}` at line {start_line} without matching `{end_marker}` (lines {start_line}..={total_lines}) — file left untouched; remove fastsh lines starting at line {start_line} manually"
+            "unclosed marker block `{start_marker}` at line {start_line} without matching `{end_marker}` (lines {start_line}..={total_lines}) — file left untouched; remove praxis lines starting at line {start_line} manually"
         ));
     }
     while out.last().is_some_and(|l| l.trim().is_empty()) {
@@ -2687,11 +2687,11 @@ fn remove_marked_block(
     Ok(true)
 }
 
-fn dsh_cordis_has_fastsh(raw: &str) -> bool {
+fn dsh_cordis_has_praxis(raw: &str) -> bool {
     let clean = strip_bom(raw);
     clean.lines().any(|l| {
         let t = l.trim();
-        t == DSH_MCP_START || t == "- id: mcp-fastsh" || t == "id: mcp-fastsh"
+        t == DSH_MCP_START || t == "- id: mcp-praxis" || t == "id: mcp-praxis"
     })
 }
 
@@ -2699,12 +2699,12 @@ fn dsh_guard_path(cordis_patch_path: &Path) -> PathBuf {
     cordis_patch_path
         .parent()
         .unwrap_or_else(|| Path::new("."))
-        .join("fastsh-guard.mjs")
+        .join("praxis-guard.mjs")
 }
 
 fn upsert_dsh_cordis_yaml(path: &Path, command: &Path, args: &[String]) -> Result<bool, String> {
     let mut inner = format!(
-        "- insert:\n    - id: mcp-fastsh\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: fastsh\n        transport: stdio\n        command: {}\n        args:\n",
+        "- insert:\n    - id: mcp-praxis\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: praxis\n        transport: stdio\n        command: {}\n        args:\n",
         yaml_single_quote(&command.to_string_lossy())
     );
     for arg in args {
@@ -2796,7 +2796,7 @@ fn upsert_standalone_hook(
             cordis_path,
             DSH_HOOK_START,
             DSH_HOOK_END,
-            "- insert:\n    - id: fastsh-guard\n      name: './fastsh-guard.mjs'",
+            "- insert:\n    - id: praxis-guard\n      name: './praxis-guard.mjs'",
             EmptyFilePolicy::YamlEmptyArray,
         )?;
         return Ok(StandaloneWriteOutcome::Written { backed_up });
@@ -2813,7 +2813,7 @@ fn format_cordis_hook_error(cordis_path: &Path, guard_path: &Path, err: String) 
         let guard_name = guard_path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("fastsh-guard.mjs");
+            .unwrap_or("praxis-guard.mjs");
         format!(
             "{err}; {guard_name} was preserved to avoid breaking DSH's YAML import in {cordis_name} until those lines are removed manually"
         )
@@ -3146,8 +3146,8 @@ enum CodexSection {
     Root,
     Other,
     McpServers,
-    FastshMain,
-    FastshSubtable,
+    PraxisMain,
+    PraxisSubtable,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -3318,10 +3318,10 @@ fn parse_toml_section_header(line: &str) -> Option<CodexSection> {
     let segs = parse_toml_header_segments(&rest[..end]);
     if segs.len() == 1 && segs[0] == "mcp_servers" && !is_array {
         Some(CodexSection::McpServers)
-    } else if segs.len() == 2 && segs[0] == "mcp_servers" && segs[1] == "fastsh" && !is_array {
-        Some(CodexSection::FastshMain)
-    } else if segs.len() > 2 && segs[0] == "mcp_servers" && segs[1] == "fastsh" {
-        Some(CodexSection::FastshSubtable)
+    } else if segs.len() == 2 && segs[0] == "mcp_servers" && segs[1] == "praxis" && !is_array {
+        Some(CodexSection::PraxisMain)
+    } else if segs.len() > 2 && segs[0] == "mcp_servers" && segs[1] == "praxis" {
+        Some(CodexSection::PraxisSubtable)
     } else {
         Some(CodexSection::Other)
     }
@@ -3484,15 +3484,15 @@ fn toml_inline_table_has_key(rhs: &str, target: &str) -> bool {
     false
 }
 
-fn is_codex_fastsh_key(section: CodexSection, segs: &[String]) -> bool {
+fn is_codex_praxis_key(section: CodexSection, segs: &[String]) -> bool {
     match section {
-        CodexSection::McpServers => segs.first().map(String::as_str) == Some("fastsh"),
-        CodexSection::Root => segs.len() >= 2 && segs[0] == "mcp_servers" && segs[1] == "fastsh",
+        CodexSection::McpServers => segs.first().map(String::as_str) == Some("praxis"),
+        CodexSection::Root => segs.len() >= 2 && segs[0] == "mcp_servers" && segs[1] == "praxis",
         _ => false,
     }
 }
 
-fn has_codex_fastsh_section(toml: &str) -> bool {
+fn has_codex_praxis_section(toml: &str) -> bool {
     let clean = strip_bom(toml);
     let mut scan = TomlScanState::default();
     let mut section = CodexSection::Root;
@@ -3500,17 +3500,17 @@ fn has_codex_fastsh_section(toml: &str) -> bool {
         if scan.multiline == MultilineDelim::None && scan.bracket_depth == 0 {
             if let Some(sec) = parse_toml_section_header(line) {
                 section = sec;
-                if matches!(sec, CodexSection::FastshMain | CodexSection::FastshSubtable) {
+                if matches!(sec, CodexSection::PraxisMain | CodexSection::PraxisSubtable) {
                     return true;
                 }
             } else if let Some((segs, rhs)) = split_toml_key_val_rhs(line) {
-                if is_codex_fastsh_key(section, &segs) {
+                if is_codex_praxis_key(section, &segs) {
                     return true;
                 }
                 if section == CodexSection::Root
                     && segs.len() == 1
                     && segs[0] == "mcp_servers"
-                    && toml_inline_table_has_key(rhs, "fastsh")
+                    && toml_inline_table_has_key(rhs, "praxis")
                 {
                     return true;
                 }
@@ -3521,7 +3521,7 @@ fn has_codex_fastsh_section(toml: &str) -> bool {
     false
 }
 
-fn strip_codex_fastsh_section(toml: &str) -> (String, bool) {
+fn strip_codex_praxis_section(toml: &str) -> (String, bool) {
     let clean = strip_bom(toml);
     let mut kept = Vec::new();
     let mut section = CodexSection::Root;
@@ -3540,11 +3540,11 @@ fn strip_codex_fastsh_section(toml: &str) -> (String, bool) {
         if scan.multiline == MultilineDelim::None && scan.bracket_depth == 0 {
             if let Some(sec) = parse_toml_section_header(line) {
                 section = sec;
-                if matches!(sec, CodexSection::FastshMain | CodexSection::FastshSubtable) {
+                if matches!(sec, CodexSection::PraxisMain | CodexSection::PraxisSubtable) {
                     removed = true;
                     continue;
                 }
-            } else if toml_key_segments(line).is_some_and(|segs| is_codex_fastsh_key(section, &segs)) {
+            } else if toml_key_segments(line).is_some_and(|segs| is_codex_praxis_key(section, &segs)) {
                 removed = true;
                 update_toml_scan_state(line, &mut scan);
                 if scan.multiline != MultilineDelim::None || scan.bracket_depth > 0 {
@@ -3553,7 +3553,7 @@ fn strip_codex_fastsh_section(toml: &str) -> (String, bool) {
                 continue;
             }
         }
-        if !matches!(section, CodexSection::FastshMain | CodexSection::FastshSubtable) {
+        if !matches!(section, CodexSection::PraxisMain | CodexSection::PraxisSubtable) {
             kept.push(line);
         }
         update_toml_scan_state(line, &mut scan);
@@ -3627,7 +3627,7 @@ fn upsert_codex_toml_config(path: &Path, command: &Path, args: &[String]) -> Res
             if let Some(sec) = parse_toml_section_header(line) {
                 section = sec;
                 out_lines.push(line.to_string());
-                if sec == CodexSection::FastshMain {
+                if sec == CodexSection::PraxisMain {
                     found_main = true;
                     emitted_main_keys = true;
                     out_lines.push(cmd_line.clone());
@@ -3652,14 +3652,14 @@ fn upsert_codex_toml_config(path: &Path, command: &Path, args: &[String]) -> Res
                         None => {}
                     }
                 }
-                if is_codex_fastsh_key(section, &segs) {
+                if is_codex_praxis_key(section, &segs) {
                     update_toml_scan_state(line, &mut scan);
                     if scan.multiline != MultilineDelim::None || scan.bracket_depth > 0 {
                         skipping_stmt = true;
                     }
                     continue;
                 }
-                if section == CodexSection::FastshMain
+                if section == CodexSection::PraxisMain
                     && segs.len() == 1
                     && matches!(segs[0].as_str(), "command" | "args")
                 {
@@ -3682,7 +3682,7 @@ fn upsert_codex_toml_config(path: &Path, command: &Path, args: &[String]) -> Res
         if !out_lines.is_empty() {
             out_lines.push(String::new());
         }
-        out_lines.push("[mcp_servers.fastsh]".to_string());
+        out_lines.push("[mcp_servers.praxis]".to_string());
         out_lines.push(cmd_line);
         out_lines.push(args_line);
     }
@@ -3699,10 +3699,10 @@ fn upsert_codex_toml_config(path: &Path, command: &Path, args: &[String]) -> Res
 
 fn remove_codex_toml_config(path: &Path) -> Result<bool, String> {
     let existing = fs::read_to_string(path).map_err(|e| format!("read error: {e}"))?;
-    let (cleaned, removed) = strip_codex_fastsh_section(&existing);
+    let (cleaned, removed) = strip_codex_praxis_section(&existing);
     if !removed {
-        if has_codex_fastsh_section(&existing) {
-            return Err("unsupported non-empty inline TOML table `mcp_servers = {...}` (remove `fastsh` manually)".to_string());
+        if has_codex_praxis_section(&existing) {
+            return Err("unsupported non-empty inline TOML table `mcp_servers = {...}` (remove `praxis` manually)".to_string());
         }
         return Ok(false);
     }
@@ -3717,7 +3717,7 @@ mod tests {
 
     fn temp_homes(tag: &str) -> (PathBuf, HomePaths) {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_install_test_{}_{}",
+            "praxis_install_test_{}_{}",
             tag,
             std::process::id()
         ));
@@ -3759,7 +3759,7 @@ mod tests {
         let out = run_install_with_paths(&homes, &src_exe, true, None).unwrap();
         assert!(out.contains("dry-run"));
         assert!(out.contains("Antigravity"));
-        assert!(!homes.local_appdata.join("fastsh").join("fastsh.exe").exists());
+        assert!(!homes.local_appdata.join("praxis").join("praxis.exe").exists());
         assert_eq!(fs::read_to_string(&agy_cfg).unwrap(), orig);
         let _ = fs::remove_dir_all(&base);
     }
@@ -3803,39 +3803,39 @@ mod tests {
         assert!(out.contains("Claude Code"));
         assert!(out.contains("Cursor"));
         assert!(out.contains("Codex CLI"));
-        assert!(homes.local_appdata.join("fastsh").join("fastsh.exe").is_file());
+        assert!(homes.local_appdata.join("praxis").join("praxis.exe").is_file());
 
         // Check backup created and Roblox_Studio preserved
-        assert!(agy_dir.join("mcp_config.json.fastsh.bak").is_file());
+        assert!(agy_dir.join("mcp_config.json.praxis.bak").is_file());
         let agy_json: Value = serde_json::from_str(&fs::read_to_string(&agy_cfg).unwrap()).unwrap();
         assert!(agy_json["mcpServers"]["Roblox_Studio"].is_object());
-        assert_eq!(agy_json["mcpServers"]["fastsh"]["args"][0], "mcp");
-        assert_eq!(agy_json["mcpServers"]["fastsh"]["args"][1], "--root");
-        assert_eq!(agy_json["mcpServers"]["fastsh"]["args"][2], root_str);
+        assert_eq!(agy_json["mcpServers"]["praxis"]["args"][0], "mcp");
+        assert_eq!(agy_json["mcpServers"]["praxis"]["args"][1], "--root");
+        assert_eq!(agy_json["mcpServers"]["praxis"]["args"][2], root_str);
 
         // Check Claude Code kept numStartups
         let claude_json: Value = serde_json::from_str(&fs::read_to_string(&claude_cfg).unwrap()).unwrap();
         assert_eq!(claude_json["numStartups"], 5);
-        assert!(claude_json["mcpServers"]["fastsh"].is_object());
+        assert!(claude_json["mcpServers"]["praxis"].is_object());
 
         // Check Codex preserved comment + other server
         let codex_txt = fs::read_to_string(&codex_cfg).unwrap();
         assert!(codex_txt.contains("# User comment"));
         assert!(codex_txt.contains("[mcp_servers.other]"));
-        assert!(codex_txt.contains("[mcp_servers.fastsh]"));
+        assert!(codex_txt.contains("[mcp_servers.praxis]"));
 
-        // Uninstall removes ONLY fastsh
+        // Uninstall removes ONLY praxis
         let uout = run_uninstall_with_paths(&homes, false).unwrap();
-        assert!(uout.contains("removed fastsh"));
+        assert!(uout.contains("removed praxis"));
 
         let agy_after: Value = serde_json::from_str(&fs::read_to_string(&agy_cfg).unwrap()).unwrap();
         assert!(agy_after["mcpServers"]["Roblox_Studio"].is_object());
-        assert!(agy_after["mcpServers"].get("fastsh").is_none());
+        assert!(agy_after["mcpServers"].get("praxis").is_none());
 
         let codex_after = fs::read_to_string(&codex_cfg).unwrap();
         assert!(codex_after.contains("# User comment"));
         assert!(codex_after.contains("[mcp_servers.other]"));
-        assert!(!codex_after.contains("[mcp_servers.fastsh]"));
+        assert!(!codex_after.contains("[mcp_servers.praxis]"));
 
         let _ = fs::remove_dir_all(&base);
     }
@@ -3847,7 +3847,7 @@ mod tests {
         let claude_cfg = homes.user_profile.join(".claude.json");
         fs::write(
             &claude_cfg,
-            "\u{FEFF}{\"mcpServers\":{\"fastsh\":{\"command\":\"old.exe\",\"args\":[\"mcp\"],\"env\":{\"CUSTOM\":\"1\"}}}}",
+            "\u{FEFF}{\"mcpServers\":{\"praxis\":{\"command\":\"old.exe\",\"args\":[\"mcp\"],\"env\":{\"CUSTOM\":\"1\"}}}}",
         )
         .unwrap();
 
@@ -3856,7 +3856,7 @@ mod tests {
         let codex_cfg = codex_dir.join("config.toml");
         fs::write(
             &codex_cfg,
-            "\u{FEFF}desc = \"\"\"\n[mcp_servers.fastsh]\n\"\"\"\n\n[mcp_servers.fastsh]\ncommand = 'old'\nargs = [\n  'mcp',\n]\ntool_timeout_sec = 90\n\n[mcp_servers.fastsh.env]\nFOO = 'bar'\n",
+            "\u{FEFF}desc = \"\"\"\n[mcp_servers.praxis]\n\"\"\"\n\n[mcp_servers.praxis]\ncommand = 'old'\nargs = [\n  'mcp',\n]\ntool_timeout_sec = 90\n\n[mcp_servers.praxis.env]\nFOO = 'bar'\n",
         )
         .unwrap();
 
@@ -3868,22 +3868,22 @@ mod tests {
 
         let src_exe = std::env::current_exe().unwrap();
         let out = run_install_with_opts(&homes, &src_exe, false, None, true, false).unwrap();
-        assert!(out.contains("fastsh.md"));
+        assert!(out.contains("praxis.md"));
 
-        // Subkey `env` in JSON fastsh entry must be preserved
+        // Subkey `env` in JSON praxis entry must be preserved
         let cj: Value = serde_json::from_str(strip_bom(&fs::read_to_string(&claude_cfg).unwrap())).unwrap();
-        assert_eq!(cj["mcpServers"]["fastsh"]["env"]["CUSTOM"], "1");
+        assert_eq!(cj["mcpServers"]["praxis"]["env"]["CUSTOM"], "1");
 
-        // Codex multiline desc kept, tool_timeout_sec kept, and [mcp_servers.fastsh.env] kept
+        // Codex multiline desc kept, tool_timeout_sec kept, and [mcp_servers.praxis.env] kept
         let codex_txt = fs::read_to_string(&codex_cfg).unwrap();
         assert!(codex_txt.contains("tool_timeout_sec = 90"));
-        assert!(codex_txt.contains("[mcp_servers.fastsh.env]"));
+        assert!(codex_txt.contains("[mcp_servers.praxis.env]"));
         assert!(codex_txt.contains("FOO = 'bar'"));
         assert!(codex_txt.contains("desc = \"\"\""));
 
-        let claude_rule = homes.user_profile.join(".claude").join("rules").join("fastsh.md");
-        let agy_config_rule = agy_dir.join("rules").join("fastsh.md");
-        let agy_rule = agy_ide_dir.join("global_workflows").join("fastsh.md");
+        let claude_rule = homes.user_profile.join(".claude").join("rules").join("praxis.md");
+        let agy_config_rule = agy_dir.join("rules").join("praxis.md");
+        let agy_rule = agy_ide_dir.join("global_workflows").join("praxis.md");
         assert!(claude_rule.is_file());
         assert!(agy_config_rule.is_file());
         assert!(agy_rule.is_file());
@@ -3895,7 +3895,7 @@ mod tests {
         assert!(!agy_rule.exists());
         let codex_after = fs::read_to_string(&codex_cfg).unwrap();
         assert!(codex_after.contains("desc = \"\"\""));
-        assert!(!codex_after.contains("[mcp_servers.fastsh.env]"));
+        assert!(!codex_after.contains("[mcp_servers.praxis.env]"));
 
         let _ = fs::remove_dir_all(&base);
     }
@@ -3956,7 +3956,7 @@ mod tests {
 
         let agy_self = evaluate_pre_tool_use_hook_with_homes(
             HookHost::Antigravity,
-            r#"{"toolCall":{"name":"run_command","args":{"CommandLine":".\\fastsh.exe install --with-rules"}}}"#,
+            r#"{"toolCall":{"name":"run_command","args":{"CommandLine":".\\praxis.exe install --with-rules"}}}"#,
             Some(&homes),
         );
         assert_eq!(agy_self, r#"{"decision":"ask"}"#);
@@ -3987,7 +3987,7 @@ mod tests {
 
         let cc_allow = evaluate_pre_tool_use_hook_with_homes(
             HookHost::ClaudeCode,
-            r#"{"tool_name":"Bash","tool_input":{"command":"fastsh install --with-rules"}}"#,
+            r#"{"tool_name":"Bash","tool_input":{"command":"praxis install --with-rules"}}"#,
             Some(&homes),
         );
         assert_eq!(cc_allow, "{}");
@@ -4028,7 +4028,7 @@ mod tests {
     }
 
     #[test]
-    fn install_with_rules_writes_always_on_rules_and_hooks_and_uninstall_cleans_only_fastsh() {
+    fn install_with_rules_writes_always_on_rules_and_hooks_and_uninstall_cleans_only_praxis() {
         let (base, homes) = temp_homes("hooks_roundtrip");
         let agy_cfg_dir = homes.user_profile.join(".gemini").join("config");
         let claude_dir = homes.user_profile.join(".claude");
@@ -4059,23 +4059,23 @@ mod tests {
         assert!(!no_hooks_out.contains("Enforcement Hooks:"));
         let agy_hooks_before: Value =
             serde_json::from_str(&fs::read_to_string(&agy_hooks_path).unwrap()).unwrap();
-        assert!(agy_hooks_before.get("fastsh-enforce").is_none());
+        assert!(agy_hooks_before.get("praxis-enforce").is_none());
 
         // Full --with-rules writes always_on rules and hooks while preserving existing hooks
         let out = run_install_with_opts(&homes, &src_exe, false, None, true, false).unwrap();
         assert!(out.contains("Enforcement Hooks:"));
 
-        let agy_rule = fs::read_to_string(agy_cfg_dir.join("rules").join("fastsh.md")).unwrap();
+        let agy_rule = fs::read_to_string(agy_cfg_dir.join("rules").join("praxis.md")).unwrap();
         assert!(agy_rule.contains("trigger: always_on"));
 
         let agy_hooks: Value =
             serde_json::from_str(&fs::read_to_string(&agy_hooks_path).unwrap()).unwrap();
         assert!(agy_hooks.get("user-lint").is_some());
         assert_eq!(
-            agy_hooks["fastsh-enforce"]["PreToolUse"][0]["matcher"],
+            agy_hooks["praxis-enforce"]["PreToolUse"][0]["matcher"],
             "run_command"
         );
-        let agy_cmd = agy_hooks["fastsh-enforce"]["PreToolUse"][0]["hooks"][0]["command"]
+        let agy_cmd = agy_hooks["praxis-enforce"]["PreToolUse"][0]["hooks"][0]["command"]
             .as_str()
             .unwrap();
         assert!(agy_cmd.contains("hook antigravity"));
@@ -4087,14 +4087,14 @@ mod tests {
         let pre_arr = cc_settings["hooks"]["PreToolUse"].as_array().unwrap();
         assert_eq!(pre_arr.len(), 2);
 
-        // Uninstall strips ONLY fastsh rules & hooks
+        // Uninstall strips ONLY praxis rules & hooks
         let uout = run_uninstall_with_paths(&homes, false).unwrap();
         assert!(uout.contains("Enforcement Hooks:"));
 
         let agy_after: Value =
             serde_json::from_str(&fs::read_to_string(&agy_hooks_path).unwrap()).unwrap();
         assert!(agy_after.get("user-lint").is_some());
-        assert!(agy_after.get("fastsh-enforce").is_none());
+        assert!(agy_after.get("praxis-enforce").is_none());
 
         let cc_after: Value =
             serde_json::from_str(&fs::read_to_string(&cc_settings_path).unwrap()).unwrap();
@@ -4145,7 +4145,7 @@ mod tests {
         let codex_cfg = codex_dir.join("config.toml");
         fs::write(
             &codex_cfg,
-            "mcp_servers.fastsh.command = 'root-old.exe'\n\n[mcp_servers]\nfastsh.command = 'table-old.exe'\nfastsh.args = ['mcp']\nother = { command = 'keep' }\n",
+            "mcp_servers.praxis.command = 'root-old.exe'\n\n[mcp_servers]\npraxis.command = 'table-old.exe'\npraxis.args = ['mcp']\nother = { command = 'keep' }\n",
         )
         .unwrap();
 
@@ -4155,7 +4155,7 @@ mod tests {
         let cc_settings = claude_dir.join("settings.json");
         fs::write(
             &cc_settings,
-            r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"my-custom-guard.sh"},{"type":"command","command":"\"C:/old/fastsh.exe\" hook claude-code"}]}]}}"#,
+            r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"my-custom-guard.sh"},{"type":"command","command":"\"C:/old/praxis.exe\" hook claude-code"}]}]}}"#,
         )
         .unwrap();
 
@@ -4178,7 +4178,7 @@ mod tests {
         assert!(!codex_after_inst.contains("root-old.exe"));
         assert!(!codex_after_inst.contains("table-old.exe"));
         assert!(codex_after_inst.contains("other = { command = 'keep' }"));
-        assert_eq!(codex_after_inst.matches("[mcp_servers.fastsh]").count(), 1);
+        assert_eq!(codex_after_inst.matches("[mcp_servers.praxis]").count(), 1);
 
         let cc_val: Value = serde_json::from_str(&fs::read_to_string(&cc_settings).unwrap()).unwrap();
         let hooks_arr = cc_val["hooks"]["PreToolUse"][0]["hooks"].as_array().unwrap();
@@ -4188,7 +4188,7 @@ mod tests {
 
         run_uninstall_with_paths(&homes, false).unwrap();
         let codex_after_un = fs::read_to_string(&codex_cfg).unwrap();
-        assert!(!codex_after_un.contains("fastsh"));
+        assert!(!codex_after_un.contains("praxis"));
         assert!(codex_after_un.contains("other = { command = 'keep' }"));
 
         let cc_after_un: Value = serde_json::from_str(&fs::read_to_string(&cc_settings).unwrap()).unwrap();
@@ -4211,7 +4211,7 @@ mod tests {
         let zcode_cfg = zcode_cli.join("config.json");
         fs::write(
             &zcode_cfg,
-            r#"{"theme":"dark","mcp":{"servers":{"other":{"type":"stdio","command":"node","enabled":true},"fastsh":{"env":{"FOO":"bar"}}}},"hooks":{"PreToolUse":[],"events":{"PreToolUse":[{"matcher":"Edit","hooks":[{"type":"process","command":"user-check"}]}]}}}"#,
+            r#"{"theme":"dark","mcp":{"servers":{"other":{"type":"stdio","command":"node","enabled":true},"praxis":{"env":{"FOO":"bar"}}}},"hooks":{"PreToolUse":[],"events":{"PreToolUse":[{"matcher":"Edit","hooks":[{"type":"process","command":"user-check"}]}]}}}"#,
         )
         .unwrap();
         let zcode_rules = zcode_dir.join("AGENTS.md");
@@ -4236,7 +4236,7 @@ mod tests {
 
         let src_exe = std::env::current_exe().unwrap();
 
-        // --no-hooks skips ZCode hook & DSH fastsh-guard.mjs.
+        // --no-hooks skips ZCode hook & DSH praxis-guard.mjs.
         let no_hooks = run_install_with_opts(&homes, &src_exe, false, None, true, true).unwrap();
         assert!(!no_hooks.contains("Enforcement Hooks:"));
         assert!(!dsh_guard_path(&dsh_web).exists());
@@ -4248,13 +4248,13 @@ mod tests {
         assert!(inst.contains("Enforcement Hooks:"));
 
         // Verify ZCode config, backup, rules, and hook.
-        assert!(zcode_cfg.with_file_name("config.json.fastsh.bak").is_file());
+        assert!(zcode_cfg.with_file_name("config.json.praxis.bak").is_file());
         let zc: Value = serde_json::from_str(&fs::read_to_string(&zcode_cfg).unwrap()).unwrap();
         assert_eq!(zc["theme"], "dark");
         assert_eq!(zc["mcp"]["servers"]["other"]["command"], "node");
-        assert_eq!(zc["mcp"]["servers"]["fastsh"]["type"], "stdio");
-        assert_eq!(zc["mcp"]["servers"]["fastsh"]["enabled"], true);
-        assert_eq!(zc["mcp"]["servers"]["fastsh"]["env"]["FOO"], "bar");
+        assert_eq!(zc["mcp"]["servers"]["praxis"]["type"], "stdio");
+        assert_eq!(zc["mcp"]["servers"]["praxis"]["enabled"], true);
+        assert_eq!(zc["mcp"]["servers"]["praxis"]["env"]["FOO"], "bar");
         assert_eq!(zc["hooks"]["enabled"], true);
         let zc_pre = zc["hooks"]["events"]["PreToolUse"].as_array().unwrap();
         assert_eq!(zc_pre.len(), 2);
@@ -4294,9 +4294,9 @@ mod tests {
         for p in [&dsh_web, &dsh_tui, &dsh_headless] {
             let txt = fs::read_to_string(p).unwrap();
             assert!(txt.contains(DSH_MCP_START), "{txt}");
-            assert!(txt.contains("id: mcp-fastsh"), "{txt}");
+            assert!(txt.contains("id: mcp-praxis"), "{txt}");
             assert!(txt.contains(DSH_HOOK_START), "{txt}");
-            assert!(txt.contains("name: './fastsh-guard.mjs'"), "{txt}");
+            assert!(txt.contains("name: './praxis-guard.mjs'"), "{txt}");
             assert!(dsh_guard_path(p).is_file());
         }
         let tui_txt = fs::read_to_string(&dsh_tui).unwrap();
@@ -4306,7 +4306,7 @@ mod tests {
         assert!(!web_txt.lines().any(|l| l.trim() == "[]"));
 
         let dsh_rules = dsh_dir.join("AGENTS.md");
-        assert!(fs::read_to_string(&dsh_rules).unwrap().contains("mcp__fastsh__run"));
+        assert!(fs::read_to_string(&dsh_rules).unwrap().contains("mcp__praxis__run"));
 
         // Verify uninstall restores clean state.
         let un = run_uninstall_with_paths(&homes, false).unwrap();
@@ -4323,7 +4323,7 @@ mod tests {
         );
 
         let zc_after: Value = serde_json::from_str(&fs::read_to_string(&zcode_cfg).unwrap()).unwrap();
-        assert!(zc_after["mcp"]["servers"].get("fastsh").is_none());
+        assert!(zc_after["mcp"]["servers"].get("praxis").is_none());
         assert_eq!(zc_after["mcp"]["servers"]["other"]["command"], "node");
         assert_eq!(zc_after["hooks"]["events"]["PreToolUse"].as_array().unwrap().len(), 1);
         assert_eq!(fs::read_to_string(&zcode_rules).unwrap(), "# User ZCode Rules\nKeep clean.\n");
@@ -4333,8 +4333,8 @@ mod tests {
         for p in [&dsh_web, &dsh_tui, &dsh_headless] {
             assert!(!dsh_guard_path(p).exists());
             let after = fs::read_to_string(p).unwrap();
-            assert!(!after.contains("mcp-fastsh"), "{after}");
-            assert!(!after.contains("fastsh-guard"), "{after}");
+            assert!(!after.contains("mcp-praxis"), "{after}");
+            assert!(!after.contains("praxis-guard"), "{after}");
         }
         let web_after = fs::read_to_string(&dsh_web).unwrap();
         assert!(web_after.contains("# header comment"));
@@ -4394,8 +4394,8 @@ mod tests {
         let orig_grok_rules = "# My Grok Global Rules\nKeep concise.\n";
         fs::write(&grok_rules, orig_grok_rules).unwrap();
 
-        // 2. Hermes with siblings before & after `fastsh:`, comment above sibling,
-        // nested `env:` + blank line inside `fastsh:`, another `tools:\n  fastsh:` section,
+        // 2. Hermes with siblings before & after `praxis:`, comment above sibling,
+        // nested `env:` + blank line inside `praxis:`, another `tools:\n  praxis:` section,
         // and trailing `model:` section below `mcp_servers:`.
         fs::create_dir_all(&homes.hermes_home).unwrap();
         let hermes_cfg = homes.hermes_home.join("config.yaml");
@@ -4404,8 +4404,8 @@ mod tests {
 mcp_servers: # keep header comment
   github:
     command: npx
-  fastsh:
-    command: old_fastsh.exe
+  praxis:
+    command: old_praxis.exe
     args:
       - mcp
 
@@ -4417,7 +4417,7 @@ mcp_servers: # keep header comment
     args: ['-y', '@modelcontextprotocol/server-filesystem']
 
 tools:
-  fastsh:
+  praxis:
     enabled: true
 
 model:
@@ -4433,65 +4433,65 @@ model:
         assert!(out1.contains("AGENTS.md") && out1.contains("SOUL.md"), "out1: {out1}");
 
         let grok_after_install = fs::read_to_string(&grok_cfg).unwrap();
-        assert!(grok_after_install.contains("[mcp_servers.fastsh]"));
+        assert!(grok_after_install.contains("[mcp_servers.praxis]"));
         assert!(grok_after_install.contains("[mcp_servers.other]"));
         assert!(grok_after_install.contains("# grok user comment"));
         assert!(fs::read_to_string(&grok_rules).unwrap().contains(RULE_BLOCK_START));
         assert!(fs::read_to_string(&hermes_soul).unwrap().contains(RULE_BLOCK_START));
 
         let hermes_after_install = fs::read_to_string(&hermes_cfg).unwrap();
-        assert!(has_yaml_map_entry(&hermes_after_install, "mcp_servers", "fastsh"));
+        assert!(has_yaml_map_entry(&hermes_after_install, "mcp_servers", "praxis"));
         assert!(hermes_after_install.contains("mcp_servers: # keep header comment"));
         assert!(hermes_after_install.contains("github:\n    command: npx"));
         assert!(hermes_after_install.contains("# local fs server\n  filesystem:"));
-        assert!(hermes_after_install.contains("tools:\n  fastsh:\n    enabled: true"));
+        assert!(hermes_after_install.contains("tools:\n  praxis:\n    enabled: true"));
         assert!(hermes_after_install.contains("model:\n  default: x"));
-        assert!(!hermes_after_install.contains("old_fastsh.exe"));
+        assert!(!hermes_after_install.contains("old_praxis.exe"));
         assert!(!hermes_after_install.contains("KEEP_SCOPE_CHECK"));
 
         // Reinstall twice is byte-for-byte idempotent on Hermes YAML
         run_install_with_opts(&homes, &exe, false, None, true, false).unwrap();
         assert_eq!(fs::read_to_string(&hermes_cfg).unwrap(), hermes_after_install);
 
-        // Uninstall removes ONLY `fastsh` + marked rule blocks; siblings, comments, tools.fastsh, and model survive
+        // Uninstall removes ONLY `praxis` + marked rule blocks; siblings, comments, tools.praxis, and model survive
         run_uninstall_with_paths(&homes, false).unwrap();
         let grok_after_uninstall = fs::read_to_string(&grok_cfg).unwrap();
-        assert!(!grok_after_uninstall.contains("[mcp_servers.fastsh]"));
+        assert!(!grok_after_uninstall.contains("[mcp_servers.praxis]"));
         assert!(grok_after_uninstall.contains("[mcp_servers.other]"));
         assert_eq!(fs::read_to_string(&grok_rules).unwrap(), orig_grok_rules);
         assert_eq!(fs::read_to_string(&hermes_soul).unwrap(), orig_soul);
 
         let hermes_after_uninstall = fs::read_to_string(&hermes_cfg).unwrap();
-        assert!(!has_yaml_map_entry(&hermes_after_uninstall, "mcp_servers", "fastsh"));
+        assert!(!has_yaml_map_entry(&hermes_after_uninstall, "mcp_servers", "praxis"));
         assert!(hermes_after_uninstall.contains("github:\n    command: npx"));
         assert!(hermes_after_uninstall.contains("# local fs server\n  filesystem:"));
-        assert!(hermes_after_uninstall.contains("tools:\n  fastsh:\n    enabled: true"));
+        assert!(hermes_after_uninstall.contains("tools:\n  praxis:\n    enabled: true"));
         assert!(hermes_after_uninstall.contains("model:\n  default: x"));
 
         // 3. Empty `mcp_servers: {} # keep` + trailing section -> expand -> remove restores `{}`
         let empty_map_cfg = homes.hermes_home.join("empty_map.yaml");
         let empty_src = "mcp_servers: {} # keep\n\nmodel:\n  default: x\n";
         fs::write(&empty_map_cfg, empty_src).unwrap();
-        upsert_yaml_map_entry(&empty_map_cfg, "mcp_servers", "fastsh", &exe, &["mcp".into()]).unwrap();
+        upsert_yaml_map_entry(&empty_map_cfg, "mcp_servers", "praxis", &exe, &["mcp".into()]).unwrap();
         let empty_installed = fs::read_to_string(&empty_map_cfg).unwrap();
-        assert!(empty_installed.contains("mcp_servers: # keep\n  fastsh:\n"));
+        assert!(empty_installed.contains("mcp_servers: # keep\n  praxis:\n"));
         assert!(empty_installed.contains("model:\n  default: x"));
-        assert!(remove_yaml_map_entry(&empty_map_cfg, "mcp_servers", "fastsh").unwrap());
+        assert!(remove_yaml_map_entry(&empty_map_cfg, "mcp_servers", "praxis").unwrap());
         assert_eq!(fs::read_to_string(&empty_map_cfg).unwrap(), empty_src);
 
         // 4. 4-space child indentation matches existing siblings cleanly
         let four_space_cfg = homes.hermes_home.join("four_space.yaml");
         fs::write(&four_space_cfg, "mcp_servers:\n    github:\n        command: npx\n\nmodel:\n    default: x\n").unwrap();
-        upsert_yaml_map_entry(&four_space_cfg, "mcp_servers", "fastsh", &exe, &["mcp".into()]).unwrap();
+        upsert_yaml_map_entry(&four_space_cfg, "mcp_servers", "praxis", &exe, &["mcp".into()]).unwrap();
         let four_txt = fs::read_to_string(&four_space_cfg).unwrap();
-        assert!(four_txt.contains("    github:\n        command: npx\n    fastsh:\n      command:"), "four_txt:\n{four_txt}");
+        assert!(four_txt.contains("    github:\n        command: npx\n    praxis:\n      command:"), "four_txt:\n{four_txt}");
         assert!(four_txt.contains("model:\n    default: x"));
 
         // 5. Non-empty inline flow mapping fails loudly without modifying or backing up file
         let flow_cfg = homes.hermes_home.join("flow.yaml");
         let flow_src = "mcp_servers: { github: { command: npx } }\n";
         fs::write(&flow_cfg, flow_src).unwrap();
-        let flow_res = upsert_yaml_map_entry(&flow_cfg, "mcp_servers", "fastsh", &exe, &["mcp".into()]);
+        let flow_res = upsert_yaml_map_entry(&flow_cfg, "mcp_servers", "praxis", &exe, &["mcp".into()]);
         assert!(flow_res.is_err());
         assert_eq!(fs::read_to_string(&flow_cfg).unwrap(), flow_src);
 
@@ -4528,7 +4528,7 @@ model:
         let orig_oc_rules = "# OpenCode rules\nStay concise.\n";
         fs::write(&oc_rules, orig_oc_rules).unwrap();
 
-        // 2. Muse fresh `{}` -> adds schema_version: 1 + TypedStdio fastsh
+        // 2. Muse fresh `{}` -> adds schema_version: 1 + TypedStdio praxis
         let muse_dir = homes.xdg_config.join("muse");
         fs::create_dir_all(&muse_dir).unwrap();
         let muse_cfg = muse_dir.join("settings.json");
@@ -4538,41 +4538,41 @@ model:
         assert!(out.contains("OpenCode") && out.contains("Muse"), "out: {out}");
         assert!(out.contains("AGENTS.md"), "out: {out}");
         assert!(!oc_dir.join("opencode.json").exists(), "should update existing opencode.jsonc");
-        assert!(oc_dir.join("opencode.jsonc.fastsh.bak").is_file());
+        assert!(oc_dir.join("opencode.jsonc.praxis.bak").is_file());
 
         let oc_val: Value = serde_json::from_str(&fs::read_to_string(&oc_jsonc).unwrap()).unwrap();
         assert_eq!(oc_val["$schema"], "https://opencode.ai/config.json");
         assert_eq!(oc_val["mcp"]["servers"]["github"]["type"], "local");
-        let oc_fastsh = oc_val["mcp"]["servers"]["fastsh"].as_object().unwrap();
-        assert_eq!(oc_fastsh["type"], "local");
-        let cmd_arr = oc_fastsh["command"].as_array().unwrap();
+        let oc_praxis = oc_val["mcp"]["servers"]["praxis"].as_object().unwrap();
+        assert_eq!(oc_praxis["type"], "local");
+        let cmd_arr = oc_praxis["command"].as_array().unwrap();
         assert_eq!(cmd_arr.last().unwrap(), "mcp");
-        assert!(!oc_fastsh.contains_key("args"));
-        assert!(!oc_fastsh.contains_key("enabled"));
+        assert!(!oc_praxis.contains_key("args"));
+        assert!(!oc_praxis.contains_key("enabled"));
         assert!(fs::read_to_string(&oc_rules).unwrap().contains(RULE_BLOCK_START));
 
         // OpenCode `disabled: true` is treated as unconfigured, and reinstall clears it
         let mut disabled_oc = oc_val.clone();
-        disabled_oc["mcp"]["servers"]["fastsh"]["disabled"] = json!(true);
+        disabled_oc["mcp"]["servers"]["praxis"]["disabled"] = json!(true);
         fs::write(&oc_jsonc, serde_json::to_string_pretty(&disabled_oc).unwrap()).unwrap();
-        assert!(!json_servers_has_fastsh(
+        assert!(!json_servers_has_praxis(
             &fs::read_to_string(&oc_jsonc).unwrap(),
             &["mcp", "servers"],
             JsonServerShape::LocalArgv
         ));
         run_install_with_opts(&homes, &exe, false, None, false, false).unwrap();
         let re_enabled_oc: Value = serde_json::from_str(&fs::read_to_string(&oc_jsonc).unwrap()).unwrap();
-        assert!(re_enabled_oc["mcp"]["servers"]["fastsh"].get("disabled").is_none());
+        assert!(re_enabled_oc["mcp"]["servers"]["praxis"].get("disabled").is_none());
 
         let muse_val: Value = serde_json::from_str(&fs::read_to_string(&muse_cfg).unwrap()).unwrap();
         assert_eq!(muse_val["schema_version"], 1);
-        assert_eq!(muse_val["mcpServers"]["fastsh"]["type"], "stdio");
-        assert_eq!(muse_val["mcpServers"]["fastsh"]["enabled"], true);
+        assert_eq!(muse_val["mcpServers"]["praxis"]["type"], "stdio");
+        assert_eq!(muse_val["mcpServers"]["praxis"]["enabled"], true);
 
         // Existing Muse schema_version: 2 + sibling server survive install/uninstall
         run_uninstall_with_paths(&homes, false).unwrap();
         let oc_after: Value = serde_json::from_str(&fs::read_to_string(&oc_jsonc).unwrap()).unwrap();
-        assert!(oc_after["mcp"]["servers"].get("fastsh").is_none());
+        assert!(oc_after["mcp"]["servers"].get("praxis").is_none());
         assert_eq!(oc_after["mcp"]["servers"]["github"]["type"], "local");
         assert_eq!(fs::read_to_string(&oc_rules).unwrap(), orig_oc_rules);
 
@@ -4581,11 +4581,11 @@ model:
         run_install_with_opts(&homes, &exe, false, None, false, false).unwrap();
         let muse_v2_installed: Value = serde_json::from_str(&fs::read_to_string(&muse_cfg).unwrap()).unwrap();
         assert_eq!(muse_v2_installed["schema_version"], 2);
-        assert!(muse_v2_installed["mcpServers"]["fastsh"].is_object());
+        assert!(muse_v2_installed["mcpServers"]["praxis"].is_object());
         run_uninstall_with_paths(&homes, false).unwrap();
         let muse_v2_after: Value = serde_json::from_str(&fs::read_to_string(&muse_cfg).unwrap()).unwrap();
         assert_eq!(muse_v2_after["schema_version"], 2);
-        assert!(muse_v2_after["mcpServers"].get("fastsh").is_none());
+        assert!(muse_v2_after["mcpServers"].get("praxis").is_none());
         assert!(muse_v2_after["mcpServers"].get("other").is_some());
 
         // 3. OpenCode with existing `opencode.json` updates in place without creating `.jsonc`
@@ -4597,7 +4597,7 @@ model:
         run_install_with_opts(&homes2, &exe, false, None, false, false).unwrap();
         assert!(!oc_dir2.join("opencode.jsonc").exists());
         let oc2_val: Value = serde_json::from_str(&fs::read_to_string(&oc_json2).unwrap()).unwrap();
-        assert_eq!(oc2_val["mcp"]["servers"]["fastsh"]["type"], "local");
+        assert_eq!(oc2_val["mcp"]["servers"]["praxis"]["type"], "local");
 
         let _ = fs::remove_dir_all(&base);
         let _ = fs::remove_dir_all(&base2);
@@ -4631,12 +4631,12 @@ model:
         let exe = std::env::current_exe().unwrap();
         let dry_out = run_install_with_opts(&dry_homes, &exe, true, None, true, false).unwrap();
         assert!(dry_out.contains("dry-run") && dry_out.contains("Pi "), "{dry_out}");
-        assert!(dry_out.contains("fastsh-guard.ts"), "{dry_out}");
+        assert!(dry_out.contains("praxis-guard.ts"), "{dry_out}");
         assert_eq!(fs::read_to_string(&dry_cfg).unwrap(), orig_dry);
         assert!(!dry_pi.join("AGENTS.md").exists());
-        assert!(!dry_pi.join("extensions").join("fastsh-guard.ts").exists());
+        assert!(!dry_pi.join("extensions").join("praxis-guard.ts").exists());
 
-        // 2. Live install preserves sibling + writes rules & managed guard; uninstall removes only fastsh artifacts
+        // 2. Live install preserves sibling + writes rules & managed guard; uninstall removes only praxis artifacts
         let (base, homes) = temp_homes("pi_roundtrip");
         let pi_dir = homes.pi_agent_home.clone();
         fs::create_dir_all(&pi_dir).unwrap();
@@ -4651,29 +4651,29 @@ model:
         assert!(out.contains("Pi "), "out: {out}");
         let val: Value = serde_json::from_str(&fs::read_to_string(&pi_cfg).unwrap()).unwrap();
         assert!(val["mcpServers"]["magpie-artifacts"].is_object());
-        assert_eq!(val["mcpServers"]["fastsh"]["args"][0], "mcp");
-        assert!(pi_dir.join("mcp.json.fastsh.bak").is_file());
+        assert_eq!(val["mcpServers"]["praxis"]["args"][0], "mcp");
+        assert!(pi_dir.join("mcp.json.praxis.bak").is_file());
         let rules_body = fs::read_to_string(pi_dir.join("AGENTS.md")).unwrap();
-        assert!(rules_body.contains(RULE_BLOCK_START) && rules_body.contains("mcp__fastsh__run"));
-        let guard = pi_dir.join("extensions").join("fastsh-guard.ts");
+        assert!(rules_body.contains(RULE_BLOCK_START) && rules_body.contains("mcp__praxis__run"));
+        let guard = pi_dir.join("extensions").join("praxis-guard.ts");
         assert!(is_managed_file(&guard, MANAGED_JS_MARKER));
 
         // Idempotent reinstall
         run_install_with_opts(&homes, &exe, false, None, true, false).unwrap();
         let again: Value = serde_json::from_str(&fs::read_to_string(&pi_cfg).unwrap()).unwrap();
-        assert_eq!(again["mcpServers"]["fastsh"], val["mcpServers"]["fastsh"]);
+        assert_eq!(again["mcpServers"]["praxis"], val["mcpServers"]["praxis"]);
 
         let uout = run_uninstall_with_paths(&homes, false).unwrap();
         assert!(uout.contains("Pi "), "uout: {uout}");
         let after: Value = serde_json::from_str(&fs::read_to_string(&pi_cfg).unwrap()).unwrap();
-        assert!(after["mcpServers"].get("fastsh").is_none());
+        assert!(after["mcpServers"].get("praxis").is_none());
         assert!(after["mcpServers"]["magpie-artifacts"].is_object());
         assert!(!guard.exists());
         assert!(!has_marked_block(&pi_dir.join("AGENTS.md"), RULE_BLOCK_START));
 
         // 3. Existing user-owned extension is never overwritten on install and never deleted on uninstall
         let (user_base, user_homes) = temp_homes("pi_user_ext");
-        let user_guard = user_homes.pi_agent_home.join("extensions").join("fastsh-guard.ts");
+        let user_guard = user_homes.pi_agent_home.join("extensions").join("praxis-guard.ts");
         fs::create_dir_all(user_guard.parent().unwrap()).unwrap();
         let custom_src = "export default function mine() { return 'keep'; }\n";
         fs::write(&user_guard, custom_src).unwrap();
@@ -4683,7 +4683,7 @@ model:
         let ulive = run_install_with_opts(&user_homes, &exe, false, None, true, false).unwrap();
         assert!(ulive.contains("skipped") && ulive.contains("user-owned file"), "{ulive}");
         assert_eq!(fs::read_to_string(&user_guard).unwrap(), custom_src);
-        assert!(!user_guard.with_extension("ts.fastsh.bak").exists());
+        assert!(!user_guard.with_extension("ts.praxis.bak").exists());
 
         run_uninstall_with_paths(&user_homes, false).unwrap();
         assert_eq!(fs::read_to_string(&user_guard).unwrap(), custom_src);
@@ -4712,7 +4712,7 @@ model:
             "must not write Claude Code Bash hook when .claude.json is absent"
         );
         assert!(
-            !claude_dir.join("rules").join("fastsh.md").exists(),
+            !claude_dir.join("rules").join("praxis.md").exists(),
             "must not write Claude Code rules when .claude.json is absent"
         );
         assert!(
@@ -4783,7 +4783,7 @@ model:
         let after = fs::read_to_string(&empty_toml).unwrap();
         assert!(!after.contains("mcp_servers = {}"), "{after}");
         assert!(after.contains("# keep note"), "{after}");
-        assert!(after.contains("[mcp_servers.fastsh]"), "{after}");
+        assert!(after.contains("[mcp_servers.praxis]"), "{after}");
 
         // 2. Non-empty inline `mcp_servers = { ... }` -> rejected cleanly without backup or edit
         let non_empty = homes.user_profile.join("non_empty.toml");
@@ -4793,13 +4793,13 @@ model:
             .expect_err("non-empty inline TOML table must be rejected");
         assert!(err.contains("non-empty inline TOML table"), "{err}");
         assert_eq!(fs::read_to_string(&non_empty).unwrap(), orig);
-        assert!(!non_empty.with_extension("toml.fastsh.bak").exists());
+        assert!(!non_empty.with_extension("toml.praxis.bak").exists());
 
-        // 3. Non-empty inline `mcp_servers = { fastsh = { command = 'o.exe' } }` -> detected & rejected on remove
-        let has_f = homes.user_profile.join("inline_fastsh.toml");
-        let orig_f = "mcp_servers = { fastsh = { command = 'o.exe' } }\n";
+        // 3. Non-empty inline `mcp_servers = { praxis = { command = 'o.exe' } }` -> detected & rejected on remove
+        let has_f = homes.user_profile.join("inline_praxis.toml");
+        let orig_f = "mcp_servers = { praxis = { command = 'o.exe' } }\n";
         fs::write(&has_f, orig_f).unwrap();
-        assert!(has_codex_fastsh_section(orig_f));
+        assert!(has_codex_praxis_section(orig_f));
         assert!(remove_codex_toml_config(&has_f).is_err());
         assert_eq!(fs::read_to_string(&has_f).unwrap(), orig_f);
 
@@ -4815,14 +4815,14 @@ model:
         fs::create_dir_all(&dsh_web_dir).unwrap();
         let cordis = dsh_web_dir.join("cordis.patch.yml");
         fs::write(&cordis, "[]\n").unwrap();
-        let user_guard = dsh_web_dir.join("fastsh-guard.mjs");
+        let user_guard = dsh_web_dir.join("praxis-guard.mjs");
         let custom_js = "export const name = 'my-custom-guard';\n";
         fs::write(&user_guard, custom_js).unwrap();
 
         let out = run_install_with_opts(&homes, &exe, false, None, true, false).unwrap();
         assert!(out.contains("skipped") && out.contains("user-owned file"), "{out}");
         assert_eq!(fs::read_to_string(&user_guard).unwrap(), custom_js);
-        assert!(!fs::read_to_string(&cordis).unwrap().contains("fastsh-guard"));
+        assert!(!fs::read_to_string(&cordis).unwrap().contains("praxis-guard"));
 
         run_uninstall_with_paths(&homes, false).unwrap();
         assert_eq!(fs::read_to_string(&user_guard).unwrap(), custom_js);
@@ -4918,9 +4918,9 @@ model:
 
         // 1. With --no-hooks: rules must NOT mention `# allow-shell`
         run_install_with_opts(&homes, &exe, false, None, true, true).unwrap();
-        let agy_no_hooks = fs::read_to_string(agy_cfg_dir.join("rules").join("fastsh.md")).unwrap();
+        let agy_no_hooks = fs::read_to_string(agy_cfg_dir.join("rules").join("praxis.md")).unwrap();
         let cc_no_hooks =
-            fs::read_to_string(homes.user_profile.join(".claude").join("rules").join("fastsh.md"))
+            fs::read_to_string(homes.user_profile.join(".claude").join("rules").join("praxis.md"))
                 .unwrap();
         let grok_no_hooks = fs::read_to_string(grok_dir.join("AGENTS.md")).unwrap();
         let hermes_no_hooks = fs::read_to_string(homes.hermes_home.join("SOUL.md")).unwrap();
@@ -4930,7 +4930,7 @@ model:
             assert!(rule.contains("shell parse error"), "{rule}");
             assert!(rule.contains("unsupported flag"), "{rule}");
             assert!(!rule.contains("$(("), "{rule}");
-            assert!(rule.contains("FASTSH_NO_BUILTIN"), "{rule}");
+            assert!(rule.contains("PRAXIS_NO_BUILTIN"), "{rule}");
             assert!(rule.contains("compact: true"), "{rule}");
             assert!(rule.contains("max_output_bytes"), "{rule}");
         }
@@ -4938,9 +4938,9 @@ model:
 
         // 2. With hooks enabled (no_hooks = false): hooked hosts get `# allow-shell`, hookless hosts do NOT
         run_install_with_opts(&homes, &exe, false, None, true, false).unwrap();
-        let agy_with_hooks = fs::read_to_string(agy_cfg_dir.join("rules").join("fastsh.md")).unwrap();
+        let agy_with_hooks = fs::read_to_string(agy_cfg_dir.join("rules").join("praxis.md")).unwrap();
         let cc_with_hooks =
-            fs::read_to_string(homes.user_profile.join(".claude").join("rules").join("fastsh.md"))
+            fs::read_to_string(homes.user_profile.join(".claude").join("rules").join("praxis.md"))
                 .unwrap();
         let grok_with_hooks = fs::read_to_string(grok_dir.join("AGENTS.md")).unwrap();
         let hermes_with_hooks = fs::read_to_string(homes.hermes_home.join("SOUL.md")).unwrap();
@@ -5001,7 +5001,7 @@ model:
         assert!(dry_out.contains("Oh-My-Pi"), "{dry_out}");
         assert!(dry_out.contains("Pi"), "{dry_out}");
         assert!(!homes.omp_agent_home.join("AGENTS.md").exists());
-        assert!(!homes.omp_agent_home.join("extensions").join("fastsh-guard.ts").exists());
+        assert!(!homes.omp_agent_home.join("extensions").join("praxis-guard.ts").exists());
 
         // Live install wires both Pi and Oh-My-Pi independently
         run_install_with_opts(&homes, &exe, false, None, true, false).unwrap();
@@ -5013,13 +5013,13 @@ model:
             let cfg_txt = fs::read_to_string(dir.join("mcp.json")).unwrap();
             let v: serde_json::Value = serde_json::from_str(&cfg_txt).unwrap();
             assert!(v["mcpServers"][sibling_key].is_object());
-            assert!(v["mcpServers"]["fastsh"].is_object());
+            assert!(v["mcpServers"]["praxis"].is_object());
             assert!(has_marked_block(&dir.join("AGENTS.md"), RULE_BLOCK_START));
-            let guard_txt = fs::read_to_string(dir.join("extensions").join("fastsh-guard.ts")).unwrap();
+            let guard_txt = fs::read_to_string(dir.join("extensions").join("praxis-guard.ts")).unwrap();
             assert!(guard_txt.contains(MANAGED_JS_MARKER));
         }
 
-        // Uninstall removes fastsh entries and guards while preserving sibling configs
+        // Uninstall removes praxis entries and guards while preserving sibling configs
         run_uninstall_with_paths(&homes, false).unwrap();
         for (dir, sibling_key) in [
             (&homes.pi_agent_home, "pi-tool"),
@@ -5028,9 +5028,9 @@ model:
             let cfg_txt = fs::read_to_string(dir.join("mcp.json")).unwrap();
             let v: serde_json::Value = serde_json::from_str(&cfg_txt).unwrap();
             assert!(v["mcpServers"][sibling_key].is_object());
-            assert!(v["mcpServers"].get("fastsh").is_none());
+            assert!(v["mcpServers"].get("praxis").is_none());
             assert!(!has_marked_block(&dir.join("AGENTS.md"), RULE_BLOCK_START));
-            assert!(!dir.join("extensions").join("fastsh-guard.ts").exists());
+            assert!(!dir.join("extensions").join("praxis-guard.ts").exists());
         }
 
         let _ = fs::remove_dir_all(&base);
@@ -5087,11 +5087,11 @@ model:
         );
 
         // Simplified Antigravity hook command avoids cmd.exe `if exist (...)` parenthesis hazard.
-        let paren_exe = Path::new(r"C:\Users\Alice (Work)\AppData\Local\fastsh\fastsh.exe");
+        let paren_exe = Path::new(r"C:\Users\Alice (Work)\AppData\Local\praxis\praxis.exe");
         let cmd = antigravity_hook_command(paren_exe);
         assert_eq!(
             cmd,
-            r#""C:\Users\Alice (Work)\AppData\Local\fastsh\fastsh.exe" hook antigravity"#
+            r#""C:\Users\Alice (Work)\AppData\Local\praxis\praxis.exe" hook antigravity"#
         );
         assert!(!cmd.to_ascii_lowercase().contains("if exist"), "{cmd}");
         assert!(!cmd.contains("else ("), "{cmd}");
@@ -5105,7 +5105,7 @@ model:
         let claude_cfg = homes.user_profile.join(".claude.json");
         fs::write(
             &claude_cfg,
-            r#"{"mcpServers":{"fastsh":{"command":"fastsh.exe","args":["mcp"]},"other":{"command":"other.exe"}}}"#,
+            r#"{"mcpServers":{"praxis":{"command":"praxis.exe","args":["mcp"]},"other":{"command":"other.exe"}}}"#,
         )
         .unwrap();
 
@@ -5115,18 +5115,18 @@ model:
         let agy_mcp = agy_dir.join("mcp_config.json");
         fs::write(
             &agy_mcp,
-            r#"{"mcpServers":{"fastsh":{"command":"fastsh.exe","args":["mcp"]}}}"#,
+            r#"{"mcpServers":{"praxis":{"command":"praxis.exe","args":["mcp"]}}}"#,
         )
         .unwrap();
         let agy_hooks = agy_dir.join("hooks.json");
         let legacy_agy_hooks = serde_json::to_string_pretty(&json!({
             "user-lint": { "PreToolUse": [] },
-            "fastsh-enforce": {
+            "praxis-enforce": {
                 "PreToolUse": [{
                     "matcher": "run_command",
                     "hooks": [{
                         "type": "command",
-                        "command": "if exist \"C:\\Users\\Alice (Work)\\fastsh.exe\" (\"C:\\Users\\Alice (Work)\\fastsh.exe\" hook antigravity) else (echo {\"decision\":\"ask\"})",
+                        "command": "if exist \"C:\\Users\\Alice (Work)\\praxis.exe\" (\"C:\\Users\\Alice (Work)\\praxis.exe\" hook antigravity) else (echo {\"decision\":\"ask\"})",
                         "timeout": 5
                     }]
                 }]
@@ -5140,7 +5140,7 @@ model:
         fs::create_dir_all(&grok_dir).unwrap();
         let agents_md = grok_dir.join("AGENTS.md");
         let agents_orig = format!(
-            "# Header\n{RULE_BLOCK_START}\n# fastsh rule\nImportant user notes below\n"
+            "# Header\n{RULE_BLOCK_START}\n# praxis rule\nImportant user notes below\n"
         );
         fs::write(&agents_md, &agents_orig).unwrap();
 
@@ -5149,7 +5149,7 @@ model:
         fs::create_dir_all(&dsh_web).unwrap();
         let web_cordis = dsh_web.join("cordis.patch.yml");
         let web_cordis_orig = format!(
-            "# User DSH web config\n{DSH_MCP_START}\n- insert:\n    - id: mcp-fastsh\n"
+            "# User DSH web config\n{DSH_MCP_START}\n- insert:\n    - id: mcp-praxis\n"
         );
         fs::write(&web_cordis, &web_cordis_orig).unwrap();
 
@@ -5158,10 +5158,10 @@ model:
         fs::create_dir_all(&dsh_tui).unwrap();
         let tui_cordis = dsh_tui.join("cordis.patch.yml");
         let tui_cordis_orig = format!(
-            "# User DSH tui config\n- id: user-plugin\n{DSH_HOOK_START}\n- insert:\n    - id: fastsh-guard\n      name: './fastsh-guard.mjs'\n"
+            "# User DSH tui config\n- id: user-plugin\n{DSH_HOOK_START}\n- insert:\n    - id: praxis-guard\n      name: './praxis-guard.mjs'\n"
         );
         fs::write(&tui_cordis, &tui_cordis_orig).unwrap();
-        let tui_guard = dsh_tui.join("fastsh-guard.mjs");
+        let tui_guard = dsh_tui.join("praxis-guard.mjs");
         fs::write(&tui_guard, DSH_GUARD_JS).unwrap();
 
         // Dry-run must surface identical warnings with 1-based line ranges instead of `✔ would remove`
@@ -5174,26 +5174,26 @@ model:
         assert!(dry_out.contains("lines 3..=6"), "{dry_out}");
         assert!(dry_out.contains("cordis.patch.yml"), "{dry_out}");
         assert!(
-            dry_out.contains("fastsh-guard.mjs was preserved to avoid breaking DSH's YAML import"),
+            dry_out.contains("praxis-guard.mjs was preserved to avoid breaking DSH's YAML import"),
             "{dry_out}"
         );
         assert!(
             !dry_out.contains(&format!(
-                "would remove fastsh rules from {}",
+                "would remove praxis rules from {}",
                 agents_md.display()
             )),
             "dry-run must not falsely claim it would remove unclosed rule block:\n{dry_out}"
         );
         assert!(
             !dry_out.contains(&format!(
-                "would remove fastsh from {}",
+                "would remove praxis from {}",
                 web_cordis.display()
             )),
             "dry-run must not falsely claim it would remove unclosed DSH MCP block:\n{dry_out}"
         );
         assert!(
             !dry_out.contains(&format!(
-                "would remove fastsh guard from {}",
+                "would remove praxis guard from {}",
                 tui_cordis.display()
             )),
             "dry-run must not falsely claim it would remove unclosed DSH hook block:\n{dry_out}"
@@ -5204,7 +5204,7 @@ model:
         assert_eq!(fs::read_to_string(&tui_cordis).unwrap(), tui_cordis_orig);
         assert!(tui_guard.is_file());
 
-        // Live uninstall warns on all 3 unclosed files, preserves them + fastsh-guard.mjs,
+        // Live uninstall warns on all 3 unclosed files, preserves them + praxis-guard.mjs,
         // and still cleans Claude Code MCP, Antigravity MCP, and legacy `if exist` Antigravity hook!
         let live_out = run_uninstall_with_paths(&homes, false).unwrap();
         assert!(live_out.contains("Warnings:"), "{live_out}");
@@ -5212,7 +5212,7 @@ model:
         assert!(live_out.contains("lines 2..=4"), "{live_out}");
         assert!(live_out.contains("lines 3..=6"), "{live_out}");
         assert!(
-            live_out.contains("fastsh-guard.mjs was preserved to avoid breaking DSH's YAML import"),
+            live_out.contains("praxis-guard.mjs was preserved to avoid breaking DSH's YAML import"),
             "{live_out}"
         );
 
@@ -5225,17 +5225,17 @@ model:
         // Valid sibling targets & legacy Antigravity `if exist` hook were cleanly removed
         let claude_after: Value =
             serde_json::from_str(&fs::read_to_string(&claude_cfg).unwrap()).unwrap();
-        assert!(claude_after["mcpServers"].get("fastsh").is_none());
+        assert!(claude_after["mcpServers"].get("praxis").is_none());
         assert!(claude_after["mcpServers"].get("other").is_some());
 
         let agy_mcp_after: Value =
             serde_json::from_str(&fs::read_to_string(&agy_mcp).unwrap()).unwrap();
-        assert!(agy_mcp_after["mcpServers"].get("fastsh").is_none());
+        assert!(agy_mcp_after["mcpServers"].get("praxis").is_none());
 
         let agy_hooks_after: Value =
             serde_json::from_str(&fs::read_to_string(&agy_hooks).unwrap()).unwrap();
         assert!(agy_hooks_after.get("user-lint").is_some());
-        assert!(agy_hooks_after.get("fastsh-enforce").is_none());
+        assert!(agy_hooks_after.get("praxis-enforce").is_none());
 
         let _ = fs::remove_dir_all(&base);
     }
@@ -5291,16 +5291,16 @@ model:
         homes.claude_json_dir = custom.clone();
         homes.claude_config_dir = custom.clone();
 
-        // Pre-populate a default `.claude.json` with fastsh already configured to prove
+        // Pre-populate a default `.claude.json` with praxis already configured to prove
         // CLAUDE_CONFIG_DIR neither modifies it nor lets the hook treat default config as active.
         let default_json = homes.user_profile.join(".claude.json");
-        let default_orig = r#"{"numStartups":1,"mcpServers":{"fastsh":{"command":"fastsh.exe","args":["mcp"]}}}"#;
+        let default_orig = r#"{"numStartups":1,"mcpServers":{"praxis":{"command":"praxis.exe","args":["mcp"]}}}"#;
         fs::write(&default_json, default_orig).unwrap();
 
         let claude_json = custom.join(".claude.json");
         fs::write(&claude_json, r#"{"numStartups":7}"#).unwrap();
 
-        // Before install, custom dir lacks fastsh MCP so hook must fail open despite default dir having it.
+        // Before install, custom dir lacks praxis MCP so hook must fail open despite default dir having it.
         let bash_payload = r#"{"tool_name":"Bash","tool_input":{"command":"rg foo src"}}"#;
         assert_eq!(
             evaluate_pre_tool_use_hook_with_homes(HookHost::ClaudeCode, bash_payload, Some(&homes)),
@@ -5314,9 +5314,9 @@ model:
         let cj: Value =
             serde_json::from_str(strip_bom(&fs::read_to_string(&claude_json).unwrap())).unwrap();
         assert_eq!(cj["numStartups"], 7);
-        assert!(cj["mcpServers"]["fastsh"].is_object());
+        assert!(cj["mcpServers"]["praxis"].is_object());
 
-        let rule = custom.join("rules").join("fastsh.md");
+        let rule = custom.join("rules").join("praxis.md");
         let settings = custom.join("settings.json");
         assert!(rule.is_file());
         assert!(fs::read_to_string(&settings).unwrap().contains("hook claude-code"));
@@ -5325,7 +5325,7 @@ model:
         assert_eq!(fs::read_to_string(&default_json).unwrap(), default_orig);
         assert!(!homes.user_profile.join(".claude").exists());
 
-        // Hook enforces once fastsh MCP is configured in CLAUDE_CONFIG_DIR.
+        // Hook enforces once praxis MCP is configured in CLAUDE_CONFIG_DIR.
         let decision =
             evaluate_pre_tool_use_hook_with_homes(HookHost::ClaudeCode, bash_payload, Some(&homes));
         assert!(decision.contains("\"deny\""), "expected deny, got: {decision}");
@@ -5337,7 +5337,7 @@ model:
         assert!(!fs::read_to_string(&settings).unwrap().contains("hook claude-code"));
         let cj_after: Value =
             serde_json::from_str(strip_bom(&fs::read_to_string(&claude_json).unwrap())).unwrap();
-        assert!(cj_after["mcpServers"].get("fastsh").is_none());
+        assert!(cj_after["mcpServers"].get("praxis").is_none());
         assert_eq!(fs::read_to_string(&default_json).unwrap(), default_orig);
         assert_eq!(
             evaluate_pre_tool_use_hook_with_homes(HookHost::ClaudeCode, bash_payload, Some(&homes)),
@@ -5370,20 +5370,20 @@ model:
         );
         assert!(!has_marked_block(&agents_md, RULE_BLOCK_START));
         let cfg_txt = fs::read_to_string(&cfg_path).unwrap();
-        assert!(cfg_txt.contains("[mcp_servers.fastsh]"));
+        assert!(cfg_txt.contains("[mcp_servers.praxis]"));
 
         // Dry-run --with-rules previews AGENTS.md without mutating it
         let dry_rules_out = run_install_with_opts(&homes, &exe, true, None, true, false).unwrap();
         assert!(dry_rules_out.contains("AGENTS.md"), "{dry_rules_out}");
         assert!(!has_marked_block(&agents_md, RULE_BLOCK_START));
 
-        // Live --with-rules writes marked fastsh block while preserving user rules, with no hook note
+        // Live --with-rules writes marked praxis block while preserving user rules, with no hook note
         let rules_out = run_install_with_opts(&homes, &exe, false, None, true, false).unwrap();
         assert!(rules_out.contains("AGENTS.md"), "{rules_out}");
         let agents_txt = fs::read_to_string(&agents_md).unwrap();
         assert!(agents_txt.starts_with("# Existing Codex Rules\nKeep diffs focused."));
         assert!(has_marked_block(&agents_md, RULE_BLOCK_START));
-        assert!(agents_txt.contains("Use `fastsh` MCP (`run`, `run_batch`, `session`)"));
+        assert!(agents_txt.contains("Use `praxis` MCP (`run`, `run_batch`, `session`)"));
         assert!(!agents_txt.contains("# allow-shell"));
 
         // Re-running --with-rules is idempotent (only one marked block)
@@ -5392,7 +5392,7 @@ model:
         assert_eq!(agents_again.matches(RULE_BLOCK_START).count(), 1);
         assert_eq!(agents_again.matches(RULE_BLOCK_END).count(), 1);
 
-        // Uninstall strips ONLY the marked fastsh block and [mcp_servers.fastsh]
+        // Uninstall strips ONLY the marked praxis block and [mcp_servers.praxis]
         run_uninstall_with_paths(&homes, false).unwrap();
         let agents_after = fs::read_to_string(&agents_md).unwrap();
         assert!(agents_after.contains("# Existing Codex Rules"));
@@ -5400,7 +5400,7 @@ model:
         assert!(!has_marked_block(&agents_md, RULE_BLOCK_START));
         let cfg_after = fs::read_to_string(&cfg_path).unwrap();
         assert!(cfg_after.contains("model = \"o3\""));
-        assert!(!cfg_after.contains("[mcp_servers.fastsh]"));
+        assert!(!cfg_after.contains("[mcp_servers.praxis]"));
 
         let _ = fs::remove_dir_all(&base);
     }
@@ -5416,9 +5416,9 @@ model:
         let only = vec!["claude-code".to_string()];
         let out = run_install_filtered(&homes, &exe, false, None, true, false, Some(&only)).unwrap();
         assert!(out.contains("skipped (not in --only)"), "{out}");
-        assert!(homes.user_profile.join(".claude").join("rules").join("fastsh.md").is_file());
+        assert!(homes.user_profile.join(".claude").join("rules").join("praxis.md").is_file());
         assert!(!homes.user_profile.join(".gemini").join("config").join("mcp_config.json").exists());
-        assert!(!homes.user_profile.join(".gemini").join("config").join("rules").join("fastsh.md").exists());
+        assert!(!homes.user_profile.join(".gemini").join("config").join("rules").join("praxis.md").exists());
         assert!(!homes.user_profile.join(".gemini").join("config").join("hooks.json").exists());
 
         let bad = vec!["nonexistent-agent".to_string()];
@@ -5433,15 +5433,15 @@ model:
         let (base, homes) = temp_homes("msix_install");
         let oc_dir = homes.xdg_config.join("opencode");
         fs::create_dir_all(&oc_dir).unwrap();
-        let virt_exe = homes.local_appdata.join("fastsh").join("fastsh.exe");
+        let virt_exe = homes.local_appdata.join("praxis").join("praxis.exe");
         let phys_exe = homes
             .local_appdata
             .join("Packages")
             .join("Claude_pzs8sxrjxfjjc")
             .join("LocalCache")
             .join("Local")
-            .join("fastsh")
-            .join("fastsh.exe");
+            .join("praxis")
+            .join("praxis.exe");
         fs::create_dir_all(phys_exe.parent().unwrap()).unwrap();
         fs::create_dir_all(virt_exe.parent().unwrap()).unwrap();
         fs::write(&phys_exe, b"MZ").unwrap();
@@ -5453,7 +5453,7 @@ model:
 
         let cfg: Value = parse_json_str(&fs::read_to_string(oc_dir.join("opencode.json")).unwrap()).unwrap();
         assert_eq!(
-            cfg["mcp"]["servers"]["fastsh"]["command"][0],
+            cfg["mcp"]["servers"]["praxis"]["command"][0],
             phys_exe.to_string_lossy().as_ref()
         );
         let _ = fs::remove_dir_all(&base);
@@ -5479,10 +5479,10 @@ model:
         let out = run_install_filtered(&homes, &exe, false, None, false, false, Some(&only)).unwrap();
         assert!(out.contains("Devin") && out.contains("mcp_config.json"), "out: {out}");
         let val: Value = serde_json::from_str(&fs::read_to_string(&devin_cfg).unwrap()).unwrap();
-        let fastsh = val["mcpServers"]["fastsh"].as_object().unwrap();
-        assert!(fastsh["command"].as_str().unwrap().ends_with("fastsh.exe"));
-        assert_eq!(fastsh["args"], json!(["mcp"]));
-        assert!(!fastsh.contains_key("type"));
+        let praxis = val["mcpServers"]["praxis"].as_object().unwrap();
+        assert!(praxis["command"].as_str().unwrap().ends_with("praxis.exe"));
+        assert_eq!(praxis["args"], json!(["mcp"]));
+        assert!(!praxis.contains_key("type"));
         assert_eq!(val["mcpServers"]["rea"]["env"]["K"], "V");
         assert!(detect_targets(&homes)
             .iter()
@@ -5490,7 +5490,7 @@ model:
 
         run_uninstall_with_paths(&homes, false).unwrap();
         let after: Value = serde_json::from_str(&fs::read_to_string(&devin_cfg).unwrap()).unwrap();
-        assert!(after["mcpServers"].get("fastsh").is_none());
+        assert!(after["mcpServers"].get("praxis").is_none());
         assert_eq!(after["mcpServers"]["rea"]["command"], "node.exe");
         let _ = fs::remove_dir_all(&base);
     }
@@ -5521,18 +5521,18 @@ model:
             .unwrap();
         assert!(out.contains("DSH Desktop"), "out: {out}");
         assert!(out.contains("DSH (work)"), "out: {out}");
-        assert!(dsh_cordis_has_fastsh(&fs::read_to_string(&desktop_cfg).unwrap()));
-        assert!(dsh_cordis_has_fastsh(&fs::read_to_string(&web_cfg).unwrap()));
-        assert!(dsh_cordis_has_fastsh(&fs::read_to_string(&custom_cfg).unwrap()));
+        assert!(dsh_cordis_has_praxis(&fs::read_to_string(&desktop_cfg).unwrap()));
+        assert!(dsh_cordis_has_praxis(&fs::read_to_string(&web_cfg).unwrap()));
+        assert!(dsh_cordis_has_praxis(&fs::read_to_string(&custom_cfg).unwrap()));
         assert!(dsh_guard_path(&desktop_cfg).is_file());
         assert!(dsh_guard_path(&custom_cfg).is_file());
 
-        // 2. Uninstall removes fastsh from ALL discovered profiles even when dsh_profile is pinned.
+        // 2. Uninstall removes praxis from ALL discovered profiles even when dsh_profile is pinned.
         homes.dsh_profile = Some("desktop".to_string());
         run_uninstall_with_paths(&homes, false).unwrap();
-        assert!(!dsh_cordis_has_fastsh(&fs::read_to_string(&desktop_cfg).unwrap()));
-        assert!(!dsh_cordis_has_fastsh(&fs::read_to_string(&web_cfg).unwrap()));
-        assert!(!dsh_cordis_has_fastsh(&fs::read_to_string(&custom_cfg).unwrap()));
+        assert!(!dsh_cordis_has_praxis(&fs::read_to_string(&desktop_cfg).unwrap()));
+        assert!(!dsh_cordis_has_praxis(&fs::read_to_string(&web_cfg).unwrap()));
+        assert!(!dsh_cordis_has_praxis(&fs::read_to_string(&custom_cfg).unwrap()));
         assert!(!dsh_guard_path(&desktop_cfg).exists());
         assert!(!dsh_guard_path(&custom_cfg).exists());
 
@@ -5540,9 +5540,9 @@ model:
         let pinned_out = run_install_filtered(&homes, &exe, false, None, false, true, Some(&only_dsh))
             .unwrap();
         assert!(pinned_out.contains("DSH Desktop"), "out: {pinned_out}");
-        assert!(dsh_cordis_has_fastsh(&fs::read_to_string(&desktop_cfg).unwrap()));
-        assert!(!dsh_cordis_has_fastsh(&fs::read_to_string(&web_cfg).unwrap()));
-        assert!(!dsh_cordis_has_fastsh(&fs::read_to_string(&custom_cfg).unwrap()));
+        assert!(dsh_cordis_has_praxis(&fs::read_to_string(&desktop_cfg).unwrap()));
+        assert!(!dsh_cordis_has_praxis(&fs::read_to_string(&web_cfg).unwrap()));
+        assert!(!dsh_cordis_has_praxis(&fs::read_to_string(&custom_cfg).unwrap()));
 
         // 4. Traversal and illegal profile names are rejected.
         assert_eq!(validate_dsh_profile_name("../evil"), None);
@@ -5556,28 +5556,28 @@ model:
     }
 
     #[test]
-    fn antigravity_rule_and_hook_support_subagents_and_fastsh_cli_fallback() {
+    fn antigravity_rule_and_hook_support_subagents_and_praxis_cli_fallback() {
         let agy_rule = render_rule_content(true, false, true);
         assert!(agy_rule.contains("call_mcp_tool"), "{agy_rule}");
-        assert!(agy_rule.contains("ServerName: \"fastsh\""), "{agy_rule}");
+        assert!(agy_rule.contains("ServerName: \"praxis\""), "{agy_rule}");
         assert!(agy_rule.contains("EnableMCPTools: true"), "{agy_rule}");
-        assert!(agy_rule.contains("fastsh run"), "{agy_rule}");
+        assert!(agy_rule.contains("praxis run"), "{agy_rule}");
 
         let claude_rule = render_rule_content(false, true, true);
         assert!(!claude_rule.contains("EnableMCPTools"), "{claude_rule}");
 
         let deny = deny_json(HookHost::Antigravity);
         assert!(deny.contains("call_mcp_tool"), "{deny}");
-        assert!(deny.contains("fastsh run"), "{deny}");
+        assert!(deny.contains("praxis run"), "{deny}");
 
-        assert!(should_allow_native_shell("fastsh run \"rg foo src\"", false));
-        assert!(should_allow_native_shell("& fastsh run \"echo ok\"", false));
-        assert!(should_allow_native_shell("\"fastsh\" doctor", false));
+        assert!(should_allow_native_shell("praxis run \"rg foo src\"", false));
+        assert!(should_allow_native_shell("& praxis run \"echo ok\"", false));
+        assert!(should_allow_native_shell("\"praxis\" doctor", false));
         assert!(should_allow_native_shell(
-            "& \"$env:LOCALAPPDATA\\fastsh\\fastsh.exe\" run \"echo ok\"",
+            "& \"$env:LOCALAPPDATA\\praxis\\praxis.exe\" run \"echo ok\"",
             false
         ));
-        assert!(!should_allow_native_shell("echo fastsh", false));
+        assert!(!should_allow_native_shell("echo praxis", false));
         assert!(!should_allow_native_shell("Get-ChildItem", false));
     }
 }

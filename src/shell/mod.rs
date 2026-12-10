@@ -99,7 +99,7 @@ pub struct ExecStats {
 #[derive(Debug, Clone)]
 pub struct RunOutput {
     pub stdout: String,
-    /// Original raw bytes for binary stdout on CLI `fastsh run` so non-TTY redirects
+    /// Original raw bytes for binary stdout on CLI `praxis run` so non-TTY redirects
     /// pass binary streams through without UTF-8 `U+FFFD` corruption.
     pub raw_stdout_bytes: Option<Vec<u8>>,
     pub stderr: String,
@@ -299,8 +299,8 @@ mod tests {
     #[test]
     fn preprocess_double_quoted_spaces_and_special_dirs() {
         assert_preprocessed(
-            r#"ls "C:\Profiles\Jane Doe\.cargo\bin\fastsh.exe""#,
-            r#"ls "C:/Profiles/Jane Doe/.cargo/bin/fastsh.exe""#,
+            r#"ls "C:\Profiles\Jane Doe\.cargo\bin\praxis.exe""#,
+            r#"ls "C:/Profiles/Jane Doe/.cargo/bin/praxis.exe""#,
         );
         assert_preprocessed(
             r#"cat "C:\Program Files (x86)\Foo\$bar\baz.txt""#,
@@ -311,7 +311,7 @@ mod tests {
     #[test]
     fn preprocess_preserves_flags_and_quotes() {
         assert_preprocessed("cmd /c echo ok", "cmd /c echo ok");
-        assert_preprocessed("/f/work/repos/fastsh", "F:/work/repos/fastsh");
+        assert_preprocessed("/f/work/repos/praxis", "F:/work/repos/praxis");
         assert_preprocessed(r#"echo "it's F:\a\b""#, r#"echo "it's F:/a/b""#);
         assert_preprocessed(
             r#"echo 'C:\keep\single\quotes'"#,
@@ -321,7 +321,7 @@ mod tests {
 
     #[test]
     fn root_fence_allows_inside_and_blocks_escapes() {
-        let base = std::env::temp_dir().join(format!("fastsh_root_unit_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_root_unit_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let root = base.join("repo");
         let sibling = base.join("repo2");
@@ -349,7 +349,7 @@ mod tests {
 
     #[tokio::test]
     async fn root_fence_blocks_mutating_builtins_and_cwd_escape() {
-        let base = std::env::temp_dir().join(format!("fastsh_root_async_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_root_async_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let root = base.join("sandbox");
         let outside = base.join("outside");
@@ -392,7 +392,7 @@ mod tests {
 
     #[tokio::test]
     async fn glue_builtins_sort_uniq_sed_diff_work() {
-        let base = std::env::temp_dir().join(format!("fastsh_glue_test_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_glue_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cwd_str = base.to_string_lossy().into_owned();
@@ -469,7 +469,7 @@ mod tests {
 
     #[tokio::test]
     async fn piped_rg_counts_gitignore_without_git_and_devnull_work() {
-        let base = std::env::temp_dir().join(format!("fastsh_v2_rg_test_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_v2_rg_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("src")).unwrap();
         fs::create_dir_all(base.join("ignored_dir")).unwrap();
@@ -526,7 +526,7 @@ mod tests {
 
     #[tokio::test]
     async fn new_builtins_cut_tr_xargs_awk_jq_outline_slice_sed_sort_work() {
-        let base = std::env::temp_dir().join(format!("fastsh_v2_bi_test_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_v2_bi_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(
@@ -666,7 +666,7 @@ mod tests {
 
     #[tokio::test]
     async fn awk_supports_c_style_for_and_nested_if_aggregation() {
-        let base = std::env::temp_dir().join(format!("fastsh_v2_awk_for_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_v2_awk_for_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(
@@ -714,7 +714,7 @@ mod tests {
 
     #[tokio::test]
     async fn rg_supports_dash_big_i_no_filename() {
-        let base = std::env::temp_dir().join(format!("fastsh_v2_rgi_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_v2_rgi_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("a.log"), "status=500 ip=1.1.1.1\nstatus=200 ok\n").unwrap();
@@ -767,7 +767,7 @@ mod tests {
         assert_eq!(r_counts.exit_code, 1, "stderr: {}", r_counts.stderr);
         assert_eq!(r_counts.stdout, "Needle\t0\n");
 
-        let base = std::env::temp_dir().join(format!("fastsh_fd_case_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_fd_case_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("sub")).unwrap();
         fs::write(base.join("needle.txt"), "").unwrap();
@@ -798,7 +798,7 @@ mod tests {
 
     #[tokio::test]
     async fn rg_distinguishes_read_errors_from_no_matches() {
-        let base = std::env::temp_dir().join(format!("fastsh_rg_status_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_rg_status_{}", std::process::id()));
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("match.txt"), "needle\n").unwrap();
         let cwd = base.to_string_lossy();
@@ -845,7 +845,7 @@ mod tests {
     async fn rg_reports_unreadable_files_by_name() {
         use std::os::windows::fs::OpenOptionsExt;
 
-        let base = std::env::temp_dir().join(format!("fastsh_rg_locked_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_rg_locked_{}", std::process::id()));
         fs::create_dir_all(&base).unwrap();
         let path = base.join("locked.txt");
         fs::write(&path, "needle\n").unwrap();
@@ -920,7 +920,7 @@ mod tests {
     #[tokio::test]
     async fn root_fence_blocks_reads_redirects_pwd_uppercase_and_symlinks() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_root_hardening_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_root_hardening_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let inside = base.join("inside");
         let outside = base.join("outside");
@@ -1024,7 +1024,7 @@ mod tests {
 
     #[tokio::test]
     async fn comprehensive_builtin_and_dag_regressions() {
-        let base = std::env::temp_dir().join(format!("fastsh_v2_remed_reg_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_v2_remed_reg_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("sub")).unwrap();
         let cwd_str = base.to_string_lossy().into_owned();
@@ -1285,7 +1285,7 @@ mod tests {
         });
 
         let root_dir =
-            std::env::temp_dir().join(format!("fastsh-fetch-root-{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis-fetch-root-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root_dir);
         fs::create_dir_all(&root_dir).unwrap();
         let root_str = root_dir.to_string_lossy().to_string();
@@ -1386,7 +1386,7 @@ mod tests {
     #[tokio::test]
     async fn fetch_out_dot_under_root_fails_safely_without_tmp_files() {
         let root_dir =
-            std::env::temp_dir().join(format!("fastsh-fetch-dot-root-{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis-fetch-dot-root-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root_dir);
         let sub_dir = root_dir.join("sub");
         fs::create_dir_all(&sub_dir).unwrap();
@@ -1440,7 +1440,7 @@ mod tests {
 
     #[tokio::test]
     async fn rm_empty_dir_preprocess_sort_k_rg_smart_case_and_dag_file_under_root() {
-        let base = std::env::temp_dir().join(format!("fastsh_issue6_suite_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_issue6_suite_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("empty_d")).unwrap();
         fs::create_dir_all(base.join("keep_d")).unwrap();
@@ -1570,7 +1570,7 @@ mod tests {
 
     #[tokio::test]
     async fn search_line_anchors_match_every_line_lf_and_crlf() {
-        let base = std::env::temp_dir().join(format!("fastsh_anchor_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_anchor_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("lf.txt"), "x total\nkeep\n").unwrap();
@@ -1670,7 +1670,7 @@ mod tests {
 
     #[tokio::test]
     async fn rg_text_flag_searches_binary_files_and_reports_explicit_binary() {
-        let base = std::env::temp_dir().join(format!("fastsh_rg_text_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_rg_text_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(
@@ -1751,7 +1751,7 @@ mod tests {
     #[tokio::test]
     async fn outline_does_not_poison_workspace_cache_noise_dirs() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_outline_cache_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_outline_cache_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("src")).unwrap();
         fs::create_dir_all(base.join("node_modules").join("pkg")).unwrap();
@@ -1796,7 +1796,7 @@ mod tests {
     #[tokio::test]
     async fn rg_encoding_flag_and_iconv_builtin_handle_cp932_and_gbk() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_encoding_test_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_encoding_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
 
@@ -1924,7 +1924,7 @@ mod tests {
     #[tokio::test]
     async fn rg_inline_fallback_encoding_env_and_utf16_bom_counts() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_inline_enc_test_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_inline_enc_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
 
@@ -1946,7 +1946,7 @@ mod tests {
         let cwd_str = base.to_string_lossy().into_owned();
 
         let r_inline = run_command(
-            "FASTSH_FALLBACK_ENCODING=cp932 rg '確定申告' .",
+            "PRAXIS_FALLBACK_ENCODING=cp932 rg '確定申告' .",
             Some(&cwd_str),
             None,
         )
@@ -1965,7 +1965,7 @@ mod tests {
         );
 
         let r_utf8 = run_command(
-            "FASTSH_FALLBACK_ENCODING=cp932 rg 'utf8_needle' .",
+            "PRAXIS_FALLBACK_ENCODING=cp932 rg 'utf8_needle' .",
             Some(&cwd_str),
             None,
         )
@@ -1995,7 +1995,7 @@ mod tests {
         assert_eq!(r_counts_auto.stdout, "テストUTF16行\t1\n");
 
         let r_counts_fb = run_command(
-            "FASTSH_FALLBACK_ENCODING=utf-16le rg --counts -F -e 'テストUTF16行' .",
+            "PRAXIS_FALLBACK_ENCODING=utf-16le rg --counts -F -e 'テストUTF16行' .",
             Some(&cwd_str),
             None,
         )
@@ -2033,7 +2033,7 @@ mod tests {
     #[tokio::test]
     async fn root_fence_blocks_sim_cwd_desyncs_export_test_globs_and_cp_junction() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_root_desync_junc_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_root_desync_junc_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let root = base.join("root");
         let outside = base.join("outside");
@@ -2389,7 +2389,7 @@ mod tests {
     #[tokio::test]
     async fn env_preserves_piped_stdin_and_dispatches_all_builtins_in_process() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_env_pipe_dispatch_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_env_pipe_dispatch_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("sample.txt"), "alpha\nbeta\n").unwrap();
@@ -2461,7 +2461,7 @@ mod tests {
     #[tokio::test]
     async fn cwd_canonicalization_and_rm_mv_unwatch_prevent_drift_and_stale_cache() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_canon_unwatch_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_canon_unwatch_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("dir_a")).unwrap();
         fs::create_dir_all(base.join("dir_b")).unwrap();
@@ -2518,7 +2518,7 @@ mod tests {
     #[tokio::test]
     async fn fetch_o_rejects_raw_dir_suffixes_under_root() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_fetch_dir_suffix_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_fetch_dir_suffix_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cwd_str = base.to_string_lossy().into_owned();
@@ -2571,7 +2571,7 @@ mod tests {
 
     #[tokio::test]
     async fn workspace_walk_brace_globs_excludes_ancestor_gitignore_and_symlinks() {
-        let base = std::env::temp_dir().join(format!("fastsh_ww_wave2_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_ww_wave2_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("src")).unwrap();
         fs::create_dir_all(base.join("ignored_sub")).unwrap();
@@ -2707,7 +2707,7 @@ mod tests {
 
     #[tokio::test]
     async fn migrated_posix_flags_preserve_head_tail_rg_color_sed_and_diff() {
-        let base = std::env::temp_dir().join(format!("fastsh_flags_wave2_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_flags_wave2_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("lines.txt"), "1\n2\n3\n4\n5\n6\n").unwrap();
@@ -2792,7 +2792,7 @@ mod tests {
             r#"echo \"/f/not_a_quote\"; ls F:/ok"#,
         );
 
-        let base = std::env::temp_dir().join(format!("fastsh_pre_exec_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_pre_exec_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("d.txt"), "alpha\nbeta\ngamma\n").unwrap();
@@ -2866,8 +2866,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn fastsh_no_builtin_opt_out_and_fetch_websearch_help_work() {
-        let base = std::env::temp_dir().join(format!("fastsh_no_builtin_{}", std::process::id()));
+    async fn praxis_no_builtin_opt_out_and_fetch_websearch_help_work() {
+        let base = std::env::temp_dir().join(format!("praxis_no_builtin_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let bin_dir = base.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
@@ -2889,7 +2889,7 @@ mod tests {
         let path_prefix = fixture_path_prefix(&bin_dir);
 
         let r_awk = run_command(
-            &format!("PATH=\"{path_prefix}\" FASTSH_NO_BUILTIN=awk,jq awk '{{print}}' sample.txt"),
+            &format!("PATH=\"{path_prefix}\" PRAXIS_NO_BUILTIN=awk,jq awk '{{print}}' sample.txt"),
             Some(&cwd),
             None,
         )
@@ -2901,7 +2901,7 @@ mod tests {
         assert!(!r_awk.used_builtin);
 
         let r_jq = run_command(
-            &format!("PATH=\"{path_prefix}\" FASTSH_NO_BUILTIN=awk,jq jq . sample.txt"),
+            &format!("PATH=\"{path_prefix}\" PRAXIS_NO_BUILTIN=awk,jq jq . sample.txt"),
             Some(&cwd),
             None,
         )
@@ -2914,7 +2914,7 @@ mod tests {
 
         // Non-opted-out builtin (`rg`) still runs in-process
         let r_rg = run_command(
-            &format!("PATH=\"{path_prefix}\" FASTSH_NO_BUILTIN=awk,jq rg hello sample.txt"),
+            &format!("PATH=\"{path_prefix}\" PRAXIS_NO_BUILTIN=awk,jq rg hello sample.txt"),
             Some(&cwd),
             None,
         )
@@ -2927,7 +2927,7 @@ mod tests {
 
         // Wildcard opt-out preserves essential shell control flow (`cd`, `echo`, `unset`)
         let r_star = run_command(
-            &format!("export PATH=\"{path_prefix}\"; export FASTSH_NO_BUILTIN=*; sh_check=ok; cd bin && echo $sh_check && cd .. && awk x"),
+            &format!("export PATH=\"{path_prefix}\"; export PRAXIS_NO_BUILTIN=*; sh_check=ok; cd bin && echo $sh_check && cd .. && awk x"),
             Some(&cwd),
             None,
         )
@@ -2940,9 +2940,9 @@ mod tests {
             r_star.stdout
         );
 
-        // `unset FASTSH_NO_BUILTIN` restores built-in execution
+        // `unset PRAXIS_NO_BUILTIN` restores built-in execution
         let r_unset = run_command(
-            &format!("export PATH=\"{path_prefix}\"; export FASTSH_NO_BUILTIN=awk; unset FASTSH_NO_BUILTIN; awk '{{print \"bi_\" $0}}' sample.txt"),
+            &format!("export PATH=\"{path_prefix}\"; export PRAXIS_NO_BUILTIN=awk; unset PRAXIS_NO_BUILTIN; awk '{{print \"bi_\" $0}}' sample.txt"),
             Some(&cwd),
             None,
         )
@@ -2952,9 +2952,9 @@ mod tests {
         assert_eq!(r_unset.stdout.trim(), "bi_hello");
         assert!(!r_unset.used_external);
 
-        // `env -i` drops FASTSH_NO_BUILTIN; `env FASTSH_NO_BUILTIN=awk` enables it
+        // `env -i` drops PRAXIS_NO_BUILTIN; `env PRAXIS_NO_BUILTIN=awk` enables it
         let r_env_opt = run_command(
-            &format!("PATH=\"{path_prefix}\" env FASTSH_NO_BUILTIN=awk awk x"),
+            &format!("PATH=\"{path_prefix}\" env PRAXIS_NO_BUILTIN=awk awk x"),
             Some(&cwd),
             None,
         )
@@ -2964,7 +2964,7 @@ mod tests {
         assert_eq!(r_env_opt.stdout.trim(), "external_awk_ok");
 
         let r_env_i = run_command(
-            &format!("FASTSH_NO_BUILTIN=awk env -i PATH=\"{path_prefix}\" awk '{{print \"bi_\" $0}}' sample.txt"),
+            &format!("PRAXIS_NO_BUILTIN=awk env -i PATH=\"{path_prefix}\" awk '{{print \"bi_\" $0}}' sample.txt"),
             Some(&cwd),
             None,
         )
@@ -2996,7 +2996,7 @@ mod tests {
 
     #[tokio::test]
     async fn coreutils_p1_sed_diff_sort_uniq_tail_wc_cd_work() {
-        let base = std::env::temp_dir().join(format!("fastsh_coreutils_w3_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_coreutils_w3_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("sub_a")).unwrap();
         fs::create_dir_all(base.join("sub_b")).unwrap();
@@ -3252,7 +3252,7 @@ mod tests {
         );
         assert_preprocessed("sed -i /a/d /f/file.txt", "sed -i /a/d F:/file.txt");
 
-        let base = std::env::temp_dir().join(format!("fastsh_t1_repairs_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_t1_repairs_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cwd = base.to_string_lossy().into_owned();
@@ -3320,15 +3320,15 @@ mod tests {
             );
         }
 
-        // 3. `FASTSH_NO_BUILTIN=1` must not disable `[` (or `test` under `--root`)
-        let r_bracket = run_command("FASTSH_NO_BUILTIN=1 [ -d . ] && echo yes", Some(&cwd), None)
+        // 3. `PRAXIS_NO_BUILTIN=1` must not disable `[` (or `test` under `--root`)
+        let r_bracket = run_command("PRAXIS_NO_BUILTIN=1 [ -d . ] && echo yes", Some(&cwd), None)
             .await
             .unwrap();
         assert_eq!(r_bracket.exit_code, 0, "stderr: {}", r_bracket.stderr);
         assert_eq!(r_bracket.stdout.trim(), "yes");
 
         let r_bracket_root = run_command_with_root(
-            "FASTSH_NO_BUILTIN=1 [ -d . ] && FASTSH_NO_BUILTIN=1 test -d . && echo yes",
+            "PRAXIS_NO_BUILTIN=1 [ -d . ] && PRAXIS_NO_BUILTIN=1 test -d . && echo yes",
             Some(&cwd),
             None,
             Some(&base),
@@ -3375,7 +3375,7 @@ mod tests {
 
     #[tokio::test]
     async fn fd_lone_existing_dir_positional_lists_directory_and_rg_fast_reject_handles_crlf() {
-        let base = std::env::temp_dir().join(format!("fastsh_fd_rg_p22_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_fd_rg_p22_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let target_dir = base.join("apps").join("src");
         let other_dir = base.join("other_dir_with_src_name");
@@ -3526,7 +3526,7 @@ mod tests {
 
     #[tokio::test]
     async fn unrooted_cd_redirect_invalidates_cached_file_immediately() {
-        let base = std::env::temp_dir().join(format!("fastsh_m8_cd_redir_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_m8_cd_redir_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let sub = base.join("sub");
         fs::create_dir_all(&sub).unwrap();
@@ -3583,7 +3583,7 @@ mod tests {
 
     #[tokio::test]
     async fn external_mutating_command_invalidates_cached_file_for_subsequent_rg() {
-        let base = std::env::temp_dir().join(format!("fastsh_m8_ext_inv_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_m8_ext_inv_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let data = base.join("data.txt");
@@ -3735,7 +3735,7 @@ mod tests {
 
     #[tokio::test]
     async fn rg_no_messages_and_unsupported_flag_fallback_and_safety_fences() {
-        let base = std::env::temp_dir().join(format!("fastsh_rg_fallback_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_rg_fallback_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let bin_dir = base.join("bin");
         fs::create_dir_all(&bin_dir).unwrap();
@@ -3858,7 +3858,7 @@ mod tests {
     #[tokio::test]
     async fn param_expansion_and_quoted_whitespace_match_bash_semantics() {
         let base =
-            std::env::temp_dir().join(format!("fastsh_param_ws_test_{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis_param_ws_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cwd = base.to_string_lossy().into_owned();
@@ -4017,7 +4017,7 @@ mod tests {
 
     #[tokio::test]
     async fn direct_external_fast_path_dispatch_cancel_timeout_and_not_found() {
-        let base = std::env::temp_dir().join(format!("fastsh_direct_ext_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_direct_ext_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cwd = base.to_string_lossy().to_string();
@@ -4035,7 +4035,7 @@ mod tests {
         assert!(!ok.used_builtin);
         assert_eq!(exec::direct_external_hits(), 1);
 
-        let missing = run_command("definitely_nonexistent_fastsh_cmd_xyz", Some(&cwd), None)
+        let missing = run_command("definitely_nonexistent_praxis_cmd_xyz", Some(&cwd), None)
             .await
             .unwrap();
         assert_eq!(missing.exit_code, 127);
@@ -4175,7 +4175,7 @@ mod tests {
     async fn inprocess_capture_capped_at_max_pipe_bytes_intermediate_uncapped() {
         use std::io::Write as _;
 
-        let base = std::env::temp_dir().join(format!("fastsh_cap_capture_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_cap_capture_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cap = crate::runner_win::MAX_PIPE_CAPTURE_BYTES;
@@ -4210,7 +4210,7 @@ mod tests {
     #[tokio::test]
     async fn grep_dash_i_cache_redirect_coherence_nested_quotes_and_diff_crlf() {
         let base =
-            std::env::temp_dir().join(format!("fastsh-robustness-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("praxis-robustness-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         fs::write(base.join("sample.txt"), "needle_old\n").unwrap();
@@ -4246,7 +4246,7 @@ mod tests {
         assert!(r_pwd
             .stdout
             .to_ascii_lowercase()
-            .contains("fastsh-robustness-test-"));
+            .contains("praxis-robustness-test-"));
 
         let r_nested = run_command(r#"echo "$(echo "don't")" $((1+1))"#, Some(&cwd), None)
             .await
@@ -4280,7 +4280,7 @@ mod tests {
 
     #[tokio::test]
     async fn agent_dx_rg_types_test_sed_arith_and_jq() {
-        let base = std::env::temp_dir().join(format!("fastsh-dx-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis-dx-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("target_dir")).unwrap();
         fs::write(base.join("app.ts"), "export const token = 1;\n").unwrap();
@@ -4476,7 +4476,7 @@ mod tests {
 
     #[tokio::test]
     async fn rm_and_mv_refuse_dot_dotdot_empty_and_root_and_dot_globs_match_dotfiles() {
-        let base = std::env::temp_dir().join(format!("fastsh-rm-dots-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis-rm-dots-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("a").join("b")).unwrap();
         fs::create_dir_all(base.join("keep")).unwrap();

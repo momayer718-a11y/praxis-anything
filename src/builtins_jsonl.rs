@@ -549,7 +549,7 @@ mod tests {
     #[tokio::test]
     async fn shell_file_fence_and_redirection() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh-jsonl-{}-{}",
+            "praxis-jsonl-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -607,7 +607,7 @@ mod tests {
             .file_name()
             .unwrap()
             .to_string_lossy()
-            .starts_with("fastsh-jsonl-"));
+            .starts_with("praxis-jsonl-"));
         std::fs::remove_dir_all(&base).unwrap();
     }
 }

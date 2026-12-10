@@ -41,7 +41,7 @@ use session::SessionManager;
 use shell::BatchJob;
 
 #[derive(Parser)]
-#[command(name = "fastsh", version, about = "Fast native command runner & MCP server (experimental macOS port)")]
+#[command(name = "praxis", version, about = "Fast native command runner & MCP server (experimental macOS port)")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -59,7 +59,7 @@ enum Commands {
         /// Timeout in milliseconds
         #[arg(long)]
         timeout_ms: Option<u64>,
-        /// Suppress the timing footnote (also honors FASTSH_QUIET=1)
+        /// Suppress the timing footnote (also honors PRAXIS_QUIET=1)
         #[arg(short = 'q', long)]
         quiet: bool,
     },
@@ -82,7 +82,7 @@ enum Commands {
     },
     /// Run latency profiler and platform filesystem checks
     Doctor,
-    /// Auto-configure fastsh for installed AI coding agents
+    /// Auto-configure praxis for installed AI coding agents
     Install {
         /// Preview detected agents and target config paths without modifying files
         #[arg(long)]
@@ -90,7 +90,7 @@ enum Commands {
         /// Optional safety fence directory passed as `--root` in generated MCP configs
         #[arg(long)]
         root: Option<String>,
-        /// Also write concise fastsh usage rules and enforcement hooks for detected agents
+        /// Also write concise praxis usage rules and enforcement hooks for detected agents
         #[arg(long)]
         with_rules: bool,
         /// Skip installing PreToolUse enforcement hooks when using --with-rules
@@ -103,7 +103,7 @@ enum Commands {
         #[arg(long)]
         profile: Option<String>,
     },
-    /// Remove fastsh from detected AI coding agent configs
+    /// Remove praxis from detected AI coding agent configs
     Uninstall {
         /// Preview changes without modifying files
         #[arg(long)]
@@ -116,7 +116,7 @@ enum Commands {
     },
     /// Start MCP stdio server
     Mcp {
-        /// Restrict file mutations and cwd inside this root directory (also reads FASTSH_ROOT)
+        /// Restrict file mutations and cwd inside this root directory (also reads PRAXIS_ROOT)
         #[arg(long)]
         root: Option<String>,
     },
@@ -234,7 +234,7 @@ struct SessionArgs {
 }
 
 #[derive(Clone)]
-struct FastshMcp {
+struct PraxisMcp {
     tool_router: ToolRouter<Self>,
     sessions: Arc<SessionManager>,
     metrics_writer: Arc<metrics::MetricsWriter>,
@@ -244,7 +244,7 @@ struct FastshMcp {
     client_name: Arc<OnceLock<String>>,
 }
 
-impl FastshMcp {
+impl PraxisMcp {
     fn new(root: Option<PathBuf>) -> Self {
         Self::with_metrics_writer(root, Arc::new(metrics::MetricsWriter::new()))
     }
@@ -304,7 +304,7 @@ fn link_mcp_cancel(ctx: &rmcp::service::RequestContext<rmcp::RoleServer>) -> (sh
 }
 
 #[tool_router]
-impl FastshMcp {
+impl PraxisMcp {
     #[tool(description = "Run a single POSIX/bash command in-process (rg, grep, fd, find, ls, cat, head, tail, wc, sort, uniq, sed, diff, cut, tr, awk, jq, xargs, tee, nl, stat, du, outline, slice, fetch, websearch, mkdir, rm, cp, mv, fold, compact) or a native external process with bounded orphan-pipe draining.")]
     async fn run(
         &self,
@@ -589,9 +589,11 @@ impl FastshMcp {
 }
 
 #[tool_handler(router = self.tool_router)]
-impl ServerHandler for FastshMcp {
+impl ServerHandler for PraxisMcp {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(rmcp::model::Implementation::new("praxis", env!("CARGO_PKG_VERSION")))
+            .with_instructions(
             "Fast cached native shell MCP. Prefer `run_batch` with top-level `cwd` + `cmds: [...]` (or `jobs` with `id`/`after` DAG). In-process built-ins: `rg --counts`, `fd | xargs wc -l`, `awk`, `jq`, `cut`, `tr`, `outline`, `slice file:a-b`, `diff`, `fetch --find/--section/--lines`, and `session(wait_for=...)`.",
         )
     }
@@ -620,17 +622,17 @@ fn resolve_cli_root_from_env(
         Ok(val) => Ok(Some(shell::resolve_root_dir(&val)?)),
         Err(std::env::VarError::NotPresent) => Ok(None),
         Err(std::env::VarError::NotUnicode(_)) => {
-            anyhow::bail!("FASTSH_ROOT is not valid Unicode/UTF-8")
+            anyhow::bail!("PRAXIS_ROOT is not valid Unicode/UTF-8")
         }
     }
 }
 
 fn resolve_cli_root(root_flag: Option<String>) -> anyhow::Result<Option<PathBuf>> {
-    resolve_cli_root_from_env(root_flag, std::env::var("FASTSH_ROOT"))
+    resolve_cli_root_from_env(root_flag, std::env::var("PRAXIS_ROOT"))
 }
 
-/// Resolves the CLI working directory under `FASTSH_ROOT` against the caller's actual
-/// process working directory instead of silently rebasing into `FASTSH_ROOT`.
+/// Resolves the CLI working directory under `PRAXIS_ROOT` against the caller's actual
+/// process working directory instead of silently rebasing into `PRAXIS_ROOT`.
 /// Keeps in-root subdirectories intact and lets out-of-root working directories fail closed
 /// with `[blocked by --root: ...]` and exit 1.
 fn resolve_cli_effective_cwd_from(
@@ -672,7 +674,7 @@ fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
     #[cfg(unix)]
     if matches!(&cli.command, Some(Commands::Install { .. } | Commands::Uninstall { .. } | Commands::Hook { .. } | Commands::Ui { .. })) {
-        anyhow::bail!("automatic agent configuration, dashboard installation UI and Windows hooks are not supported by this experimental Unix port; launch `fastsh mcp` manually instead (no configuration was changed)");
+        anyhow::bail!("automatic agent configuration, dashboard installation UI and Windows hooks are not supported by this experimental Unix port; launch `praxis mcp` manually instead (no configuration was changed)");
     }
     if let Some(Commands::Hook { host }) = cli.command {
         let out = install::run_hook_infallible(&host);
@@ -700,7 +702,7 @@ fn env_flag_truthy(name: &str) -> bool {
 }
 
 /// Applies `smart_digest` structural mapping to unpiped, unfiltered CLI `fetch` responses
-/// above the default single-run output cap so CLI `fastsh run "fetch <url>"` matches MCP `run`.
+/// above the default single-run output cap so CLI `praxis run "fetch <url>"` matches MCP `run`.
 /// Pass `--raw` or `--max-chars 0` (or pipe/redirect `fetch`) for the full body.
 fn apply_cli_fetch_digest(out: &mut shell::RunOutput) -> usize {
     let raw_bytes = out.stdout.len() + out.stderr.len();
@@ -788,7 +790,7 @@ async fn async_main(cli: Cli) -> anyhow::Result<()> {
             let raw_bytes = apply_cli_fetch_digest(&mut out);
             let mut stdout = std::io::stdout();
             let mut stderr = std::io::stderr();
-            let suppress_footer = quiet || env_flag_truthy("FASTSH_QUIET");
+            let suppress_footer = quiet || env_flag_truthy("PRAXIS_QUIET");
             let stdout_is_tty = stdout.is_terminal();
             write_cli_run_output(
                 &out,
@@ -956,7 +958,7 @@ async fn async_main(cli: Cli) -> anyhow::Result<()> {
         Commands::Hook { .. } => unreachable!("handled cleanly before runtime startup"),
         Commands::Mcp { root } => {
             let resolved_root = resolve_cli_root(root)?;
-            let mcp = FastshMcp::new(resolved_root);
+            let mcp = PraxisMcp::new(resolved_root);
             let metrics_writer = mcp.metrics_writer();
             let service = mcp.serve(rmcp::transport::stdio()).await?;
             let wait_res = service.waiting().await;
@@ -1020,7 +1022,7 @@ mod tests {
 
     #[test]
     fn mcp_schema_has_zero_anyof_and_keeps_three_tools() {
-        let srv = FastshMcp::new(None);
+        let srv = PraxisMcp::new(None);
         let tools = srv.tool_router.list_all();
         assert_eq!(tools.len(), 3);
         let names: Vec<&str> = tools.iter().map(|t| t.name.as_ref()).collect();
@@ -1053,11 +1055,11 @@ mod tests {
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
         let metrics_file = std::env::temp_dir().join(format!(
-            "fastsh_mcp_err_metrics_{}.jsonl",
+            "praxis_mcp_err_metrics_{}.jsonl",
             std::process::id()
         ));
         let _ = std::fs::remove_file(&metrics_file);
-        let mcp = FastshMcp::with_metrics_path(None, metrics_file.clone());
+        let mcp = PraxisMcp::with_metrics_path(None, metrics_file.clone());
         let writer = mcp.metrics_writer();
 
         let (server_io, client_io) = tokio::io::duplex(64 * 1024);
@@ -1228,9 +1230,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cli_fastsh_root_does_not_silently_rebase_out_of_root_or_subdir_cwd() {
+    async fn cli_praxis_root_does_not_silently_rebase_out_of_root_or_subdir_cwd() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_issue47_cli_cwd_{}_{}",
+            "praxis_issue47_cli_cwd_{}_{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1250,7 +1252,7 @@ mod tests {
         let canon_root = shell::canonicalize_clean(&root).unwrap();
         let canon_sub = shell::canonicalize_clean(&sub).unwrap();
 
-        // 1. Issue #47: caller's process cwd is `base` (outside FASTSH_ROOT) and `--cwd` is omitted.
+        // 1. Issue #47: caller's process cwd is `base` (outside PRAXIS_ROOT) and `--cwd` is omitted.
         // Effective CLI cwd stays `base`, so `rm -rf root` / `rm -rf outside` fail closed with exit 1
         // instead of silently rebasing into `root` and returning exit 0 on ENOENT.
         let cwd_outside = resolve_cli_effective_cwd_from(None, Some(&canon_root), &base);
@@ -1273,7 +1275,7 @@ mod tests {
         assert!(root.join("rootfile.txt").is_file());
         assert!(outside.join("out.txt").is_file());
 
-        // 2. Caller's process cwd is `root/sub` (inside FASTSH_ROOT): stays in `root/sub`, does not jump up to `root`.
+        // 2. Caller's process cwd is `root/sub` (inside PRAXIS_ROOT): stays in `root/sub`, does not jump up to `root`.
         let cwd_sub = resolve_cli_effective_cwd_from(None, Some(&canon_root), &sub);
         let out_pwd = shell::run_cli_command_with_root(
             "pwd",
@@ -1375,7 +1377,7 @@ mod tests {
     #[tokio::test]
     async fn cli_run_preserves_raw_binary_stdout_when_redirected_and_keeps_utf16_and_gbk_text() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_issue48_bin_cli_{}_{}",
+            "praxis_issue48_bin_cli_{}_{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1416,7 +1418,7 @@ mod tests {
         assert_eq!(out_deno.exit_code, 0);
         assert_eq!(out_deno.raw_stdout_bytes.as_deref(), Some(bin.as_slice()));
 
-        // 3. Inside-fastsh redirect (`cat bin.dat > copy.dat`) stays byte-identical
+        // 3. Inside-praxis redirect (`cat bin.dat > copy.dat`) stays byte-identical
         let out_in =
             shell::run_cli_command_with_root("cat bin.dat > copy.dat", Some(&cwd), None, None)
                 .await
@@ -1447,11 +1449,11 @@ mod tests {
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
         let metrics_file = std::env::temp_dir().join(format!(
-            "fastsh_mcp_issue50_{}.jsonl",
+            "praxis_mcp_issue50_{}.jsonl",
             std::process::id()
         ));
         let _ = std::fs::remove_file(&metrics_file);
-        let mcp = FastshMcp::with_metrics_path(None, metrics_file.clone());
+        let mcp = PraxisMcp::with_metrics_path(None, metrics_file.clone());
         let writer = mcp.metrics_writer();
 
         let (server_io, client_io) = tokio::io::duplex(256 * 1024);

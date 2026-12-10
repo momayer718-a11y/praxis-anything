@@ -196,7 +196,7 @@ pub const AGENTS: &[AgentSpec] = &[
         rules: &[
             AgentRuleSpec {
                 base: HomeBase::UserProfile,
-                rel_path: &[".gemini", "config", "rules", "fastsh.md"],
+                rel_path: &[".gemini", "config", "rules", "praxis.md"],
                 format: RuleFormat::OwnedFile {
                     always_on_frontmatter: true,
                     mcp_prefixed: false,
@@ -205,7 +205,7 @@ pub const AGENTS: &[AgentSpec] = &[
             },
             AgentRuleSpec {
                 base: HomeBase::UserProfile,
-                rel_path: &[".gemini", "antigravity", "global_workflows", "fastsh.md"],
+                rel_path: &[".gemini", "antigravity", "global_workflows", "praxis.md"],
                 format: RuleFormat::OwnedFile {
                     always_on_frontmatter: false,
                     mcp_prefixed: false,
@@ -252,7 +252,7 @@ pub const AGENTS: &[AgentSpec] = &[
         },
         rules: &[AgentRuleSpec {
             base: HomeBase::ClaudeConfigDir,
-            rel_path: &["rules", "fastsh.md"],
+            rel_path: &["rules", "praxis.md"],
             format: RuleFormat::OwnedFile {
                 always_on_frontmatter: false,
                 mcp_prefixed: false,
@@ -617,7 +617,7 @@ pub const AGENTS: &[AgentSpec] = &[
         hook: Some(AgentHookSpec {
             kind: AgentHookKind::PiGuardTs,
             base: HomeBase::OmpAgentHome,
-            rel_path: &["extensions", "fastsh-guard.ts"],
+            rel_path: &["extensions", "praxis-guard.ts"],
         }),
     },
     // 14. Pi
@@ -659,7 +659,7 @@ pub const AGENTS: &[AgentSpec] = &[
         hook: Some(AgentHookSpec {
             kind: AgentHookKind::PiGuardTs,
             base: HomeBase::PiAgentHome,
-            rel_path: &["extensions", "fastsh-guard.ts"],
+            rel_path: &["extensions", "praxis-guard.ts"],
         }),
     },
 ];
@@ -684,7 +684,7 @@ pub fn normalize_client(raw: &str) -> String {
     if low.is_empty() {
         return "other".to_string();
     }
-    if low == "cli" || low == "fastsh-cli" {
+    if low == "cli" || low == "praxis-cli" {
         return "cli".to_string();
     }
     for agent in AGENTS {
@@ -925,7 +925,7 @@ mod tests {
         assert_eq!(normalize_client("Claude Desktop"), "claude-desktop");
         assert_eq!(normalize_client("agy"), "antigravity");
         assert_eq!(normalize_client("agy-cli"), "antigravity");
-        assert_eq!(normalize_client("fastsh-cli"), "cli");
+        assert_eq!(normalize_client("praxis-cli"), "cli");
         assert_eq!(normalize_client("omp"), "oh-my-pi");
         assert_eq!(normalize_client("oh-my-pi"), "oh-my-pi");
         assert_eq!(normalize_client("omp-cli"), "oh-my-pi");

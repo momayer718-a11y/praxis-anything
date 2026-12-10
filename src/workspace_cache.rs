@@ -581,7 +581,7 @@ static WORKSPACE_CACHE: OnceLock<WorkspaceCache> = OnceLock::new();
 
 pub fn global() -> &'static WorkspaceCache {
     WORKSPACE_CACHE.get_or_init(|| {
-        let disabled = std::env::var("FASTSH_NO_CACHE")
+        let disabled = std::env::var("PRAXIS_NO_CACHE")
             .ok()
             .map(|v| matches!(v.trim(), "1" | "true" | "TRUE" | "yes"))
             .unwrap_or(false);
@@ -2293,7 +2293,7 @@ mod tests {
 
     #[test]
     fn cache_invalidates_synchronously_and_via_watcher() {
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_test_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let file = base.join("sample.txt");
@@ -2319,12 +2319,12 @@ mod tests {
             r"\\server\share\repo\file.rs"
         );
         assert_eq!(
-            lru_key(Path::new(r"\\?\F:\Repos\Fastsh\SRC\Main.rs")),
-            r"f:\repos\fastsh\src\main.rs"
+            lru_key(Path::new(r"\\?\F:\Repos\Praxis\SRC\Main.rs")),
+            r"f:\repos\praxis\src\main.rs"
         );
         assert_eq!(
-            lru_key(Path::new(r"F:\Repos\Fastsh\.\SRC\Main.rs")),
-            r"f:\repos\fastsh\src\main.rs"
+            lru_key(Path::new(r"F:\Repos\Praxis\.\SRC\Main.rs")),
+            r"f:\repos\praxis\src\main.rs"
         );
         assert_eq!(lru_key(Path::new(r"C:\")), r"c:\");
 
@@ -2338,7 +2338,7 @@ mod tests {
 
     #[test]
     fn stale_walk_epoch_rejects_outdated_tree_snapshot() {
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_epoch_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_epoch_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let f = base.join("a.txt");
@@ -2373,7 +2373,7 @@ mod tests {
 
     #[test]
     fn directory_delete_and_rename_evict_cached_children() {
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_dir_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_dir_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let sub = base.join("nested");
         fs::create_dir_all(&sub).unwrap();
@@ -2405,7 +2405,7 @@ mod tests {
 
     #[test]
     fn get_unchecked_never_serves_unwatched_and_cat_edit_rg_never_serves_stale() {
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_catedit_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_catedit_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let file = base.join("note.txt");
@@ -2433,7 +2433,7 @@ mod tests {
 
     #[test]
     fn content_epoch_rejects_stale_batch_and_clock_lru_evicts_cold_before_hot() {
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_epbatch_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_epbatch_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let file = base.join("data.txt");
@@ -2484,7 +2484,7 @@ mod tests {
 
     #[test]
     fn canonical_key_resolves_post_unlink_and_junctions_skip_unchecked_cache() {
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_junc_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_junc_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let real_dir = base.join("real");
         let outside_dir = base.join("outside");
@@ -2601,7 +2601,7 @@ mod tests {
         assert_eq!(lru.total_bytes, 0);
 
         // 2. Live cache eviction across read_file_verified & read_file_for_watched_walk
-        let base = std::env::temp_dir().join(format!("fastsh_wcache_grow_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("praxis_wcache_grow_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let cache = WorkspaceCache::with_capacity(true, MAX_CACHE_CONTENT_BYTES);
@@ -2684,7 +2684,7 @@ mod tests {
     #[test]
     fn sharded_cache_handles_16_thread_concurrent_access() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_wcache_concurrent_{}",
+            "praxis_wcache_concurrent_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&base);
@@ -2785,7 +2785,7 @@ mod tests {
         assert!(!is_binary_sample(b"plain utf8 text\n"));
 
         let base = std::env::temp_dir().join(format!(
-            "fastsh_wcache_bincache_{}",
+            "praxis_wcache_bincache_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&base);
@@ -2853,7 +2853,7 @@ mod tests {
     #[test]
     fn singleflight_get_or_lead_tree_coalesces_waiters_and_respects_abort() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_wcache_singleflight_{}",
+            "praxis_wcache_singleflight_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&base);
@@ -2914,7 +2914,7 @@ mod tests {
     #[test]
     fn oversized_file_reads_full_content_without_caching() {
         let base = std::env::temp_dir().join(format!(
-            "fastsh_wcache_oversized_{}",
+            "praxis_wcache_oversized_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&base);
@@ -2950,7 +2950,7 @@ mod tests {
 
     #[test]
     fn raw_probe_watched_hit_and_fallback_semantics() {
-        let raw = std::env::temp_dir().join(format!("fastsh_wcache_rawprobe_{}", std::process::id()));
+        let raw = std::env::temp_dir().join(format!("praxis_wcache_rawprobe_{}", std::process::id()));
         let _ = fs::remove_dir_all(&raw);
         for d in ["sub", "real", "outside"] {
             fs::create_dir_all(raw.join(d)).unwrap();
@@ -3032,7 +3032,7 @@ mod tests {
     #[test]
     fn watched_walk_fast_batch_inserts_and_rejects_stale_epoch() {
         let raw = std::env::temp_dir().join(format!(
-            "fastsh_wcache_walk_fast_{}",
+            "praxis_wcache_walk_fast_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&raw);
@@ -3082,7 +3082,7 @@ mod tests {
     #[test]
     fn read_file_verified_fast_paths_watched_and_unwatched_and_detects_mutations() {
         let raw = std::env::temp_dir().join(format!(
-            "fastsh_wcache_rfv_fast_{}",
+            "praxis_wcache_rfv_fast_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&raw);

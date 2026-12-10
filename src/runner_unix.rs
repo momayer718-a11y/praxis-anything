@@ -816,7 +816,7 @@ mod tests {
     // threads hazard is needed to exercise a primary escaping its process group.
     #[test]
     fn unix_direct_child_escape_helper() {
-        if std::env::var_os("FASTSH_TEST_ESCAPE_PRIMARY").is_none() {
+        if std::env::var_os("PRAXIS_TEST_ESCAPE_PRIMARY").is_none() {
             return;
         }
         let parent_group = unsafe { libc::getpgid(libc::getppid()) };
@@ -830,7 +830,7 @@ mod tests {
         let full_name = concat!(module_path!(), "::unix_direct_child_escape_helper");
         let test_name = full_name.split_once("::").unwrap().1;
         let mut env = cached_process_env();
-        env.insert("FASTSH_TEST_ESCAPE_PRIMARY".into(), "1".into());
+        env.insert("PRAXIS_TEST_ESCAPE_PRIMARY".into(), "1".into());
         ManagedChild::spawn(
             &std::env::current_exe().unwrap(),
             &["--exact".into(), test_name.into(), "--nocapture".into()],
@@ -888,7 +888,7 @@ mod tests {
         env.insert("PATH".into(), "/bin:/usr/bin".into());
         assert!(resolve_executable(OsStr::new("sh"), Path::new("/"), &env).is_ok());
         assert!(
-            resolve_executable(OsStr::new("fastsh_no_such_command"), Path::new("/"), &env).is_err()
+            resolve_executable(OsStr::new("praxis_no_such_command"), Path::new("/"), &env).is_err()
         );
         assert!(resolve_executable(OsStr::new("/etc/hosts"), Path::new("/"), &env).is_err());
         assert!(resolve_executable(OsStr::new("bad\0name"), Path::new("/"), &env).is_err());

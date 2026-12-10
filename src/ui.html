@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fastsh</title>
+<title>praxis</title>
 <style>
   :root {
     --bg: #121316;
@@ -1008,7 +1008,7 @@
     <div class="hdr-left">
       <div class="brand" id="liveBrand" title="Polling every 1.5s" data-i18n-title="live.polling">
         <span class="dot dot-live" id="liveDot"></span>
-        <span>fastsh</span>
+        <span>praxis</span>
       </div>
       <div class="active-filter-pill" id="activeFilterPill">
         <span id="filterLabel"></span>
@@ -1049,13 +1049,13 @@
 
   <section class="cold-box" id="coldBox">
     <div class="cold-kicker" data-i18n="cold.kicker">No Activity Yet</div>
-    <h1 class="cold-title" data-i18n="cold.title">fastsh · standing by</h1>
+    <h1 class="cold-title" data-i18n="cold.title">praxis · standing by</h1>
     <p class="cold-sub" data-i18n="cold.sub">No runs recorded yet. Connect an AI host or run a 1-second self-diagnostic to verify native built-ins and telemetry capture.</p>
     <div class="cold-hosts" id="coldHosts"></div>
     <div class="cold-actions">
       <button type="button" class="cta-signal" id="coldDiagBtn" data-i18n="menu.runDiag">Run 1s diagnostic</button>
       <div class="cmd-pill">
-        <span>fastsh install --with-rules</span>
+        <span>praxis install --with-rules</span>
         <button type="button" class="cmd-copy" id="copyInstallBtn" data-i18n="cold.copy">Copy</button>
       </div>
     </div>
@@ -1189,8 +1189,8 @@
 
 <script>
 (() => {
-  const TOKEN = "__FASTSH_CSRF_TOKEN__";
-  const CUSTOM_LOCALES = __FASTSH_CUSTOM_LOCALES__;
+  const TOKEN = "__PRAXIS_CSRF_TOKEN__";
+  const CUSTOM_LOCALES = __PRAXIS_CUSTOM_LOCALES__;
   const UI_FONT = '"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
 
   const BUILTIN_LANGS = new Set(["en", "ja", "zh"]);
@@ -1237,7 +1237,7 @@
       "alert.configuredIdle.title": "{name} configured — awaiting first call",
       "alert.configuredIdle.detail": "MCP config detected, zero calls recorded yet. Reload MCP or restart that client if you expected live traffic.",
       "cold.kicker": "No Activity Yet",
-      "cold.title": "fastsh · standing by",
+      "cold.title": "praxis · standing by",
       "cold.sub": "No runs recorded yet. Connect an AI host or run a 1-second self-diagnostic to verify native built-ins and telemetry capture.",
       "cold.copy": "Copy",
       "status.configured": "configured",
@@ -1335,7 +1335,7 @@
       "share.turnsSub1": "{cmds} in {batches}",
       "share.footerHosts": "Hosts: {hosts}",
       "share.footerDefault": "Local Windows MCP shell + web telemetry",
-      "share.footerRight": "fastsh · 100% local",
+      "share.footerRight": "praxis · 100% local",
       "toast.diagOk": "Self-diagnostic recorded",
       "toast.diagFail": "Diagnostic failed: {msg}",
       "toast.copiedCmd": "Copied command",
@@ -1393,7 +1393,7 @@
       "alert.configuredIdle.title": "{name} 設定済み — 初回呼び出し待機中",
       "alert.configuredIdle.detail": "MCP 設定は検出済みですが実行記録がまだありません。通信が見られない場合はクライアントを再起動するか MCP を再読込してください。",
       "cold.kicker": "集計データなし",
-      "cold.title": "fastsh · 待機中",
+      "cold.title": "praxis · 待機中",
       "cold.sub": "まだ実行履歴がありません。AI ホストを接続するか、1秒セルフ診断を実行してビルトイン動作と集計を確認してください。",
       "cold.copy": "コピー",
       "status.configured": "設定済み",
@@ -1491,7 +1491,7 @@
       "share.turnsSub1": "{cmds} / {batches}",
       "share.footerHosts": "ホスト: {hosts}",
       "share.footerDefault": "ローカル Windows MCP シェル + Web テレメトリ",
-      "share.footerRight": "fastsh · 100% ローカル",
+      "share.footerRight": "praxis · 100% ローカル",
       "toast.diagOk": "セルフ診断を記録しました",
       "toast.diagFail": "診断に失敗しました: {msg}",
       "toast.copiedCmd": "コマンドをコピーしました",
@@ -1543,7 +1543,7 @@
       "alert.configuredIdle.title": "{name} 已配置 — 等待首次调用",
       "alert.configuredIdle.detail": "已检测到 MCP 配置但尚无调用记录。若预期已有流量，请重载 MCP 或重启该客户端。",
       "cold.kicker": "暂无统计记录",
-      "cold.title": "fastsh · 待命中",
+      "cold.title": "praxis · 待命中",
       "cold.sub": "尚无运行记录。请连接 AI 助手或运行 1 秒自检以验证内置命令和本地统计。",
       "cold.copy": "复制",
       "status.configured": "已配置",
@@ -1641,7 +1641,7 @@
       "share.turnsSub1": "{cmds} / {batches}",
       "share.footerHosts": "主机: {hosts}",
       "share.footerDefault": "本地 Windows MCP Shell + 网页统计",
-      "share.footerRight": "fastsh · 100% 本地",
+      "share.footerRight": "praxis · 100% 本地",
       "toast.diagOk": "已记录自检结果",
       "toast.diagFail": "自检失败: {msg}",
       "toast.copiedCmd": "已复制命令",
@@ -1735,7 +1735,7 @@
   }
 
   function detectDefaultLang() {
-    const saved = normalizeLang(lsGet("fastsh_lang", ""));
+    const saved = normalizeLang(lsGet("praxis_lang", ""));
     if (saved) return saved;
     const nav = normalizeLang(navigator.language || (navigator.languages && navigator.languages[0]) || "");
     return nav || "en";
@@ -1792,7 +1792,7 @@
     document.documentElement.lang = norm.replace(/_/g, "-");
     const sel = $("langSel");
     if (sel) sel.value = norm;
-    if (persist) lsSet("fastsh_lang", norm);
+    if (persist) lsSet("praxis_lang", norm);
     applyStaticI18n();
     setLiveStatus(st.liveOk !== false);
     if (st.snap) {
@@ -1802,7 +1802,7 @@
     }
   }
 
-  const SERVER_SAVINGS = __FASTSH_SAVINGS_CONFIG__;
+  const SERVER_SAVINGS = __PRAXIS_SAVINGS_CONFIG__;
 
   let PRESETS = [
     { id: "gemini",  label: "Gemini",  rate: 1.25 },
@@ -1885,13 +1885,13 @@
     return DEFAULTS.preset;
   }
 
-  const storedPresetRaw = lsGet("fastsh_rate_preset", "");
+  const storedPresetRaw = lsGet("praxis_rate_preset", "");
   const initialPreset = normalizePresetId(storedPresetRaw);
 
   const st = {
-    win: lsGet("fastsh_win", "24h"),
-    chartMode: lsGet("fastsh_chart", "data"),
-    theme: lsGet("fastsh_theme", "dark"),
+    win: lsGet("praxis_win", "24h"),
+    chartMode: lsGet("praxis_chart", "data"),
+    theme: lsGet("praxis_theme", "dark"),
     lang: "en",
     liveOk: true,
     client: null,
@@ -1900,11 +1900,11 @@
     traceCat: "all",
     preset: initialPreset || DEFAULTS.preset,
     presetExplicit: initialPreset !== null,
-    customRate: lsNum("fastsh_custom_rate", DEFAULTS.customRate, 0.01),
-    spawnMs: lsNum("fastsh_spawn_ms", DEFAULTS.spawnMs, 0),
-    turnS: lsNum("fastsh_turn_s", DEFAULTS.turnS, 0),
-    bpt: lsNum("fastsh_bpt", DEFAULTS.bpt, 1),
-    turnKTok: lsNum("fastsh_turn_ktok", DEFAULTS.turnKTok, 0),
+    customRate: lsNum("praxis_custom_rate", DEFAULTS.customRate, 0.01),
+    spawnMs: lsNum("praxis_spawn_ms", DEFAULTS.spawnMs, 0),
+    turnS: lsNum("praxis_turn_s", DEFAULTS.turnS, 0),
+    bpt: lsNum("praxis_bpt", DEFAULTS.bpt, 1),
+    turnKTok: lsNum("praxis_turn_ktok", DEFAULTS.turnKTok, 0),
     snap: null,
     lastFp: "",
     hoverIdx: -1,
@@ -2023,7 +2023,7 @@
     st.theme = theme;
     document.documentElement.setAttribute("data-theme", theme);
     $("themeBtn").textContent = theme === "dark" ? "☀︎" : "☾";
-    lsSet("fastsh_theme", theme);
+    lsSet("praxis_theme", theme);
     if (st.tab === "activity" && st.snap) {
       requestAnimationFrame(drawTimeline);
     }
@@ -2031,7 +2031,7 @@
 
   function setWindow(w) {
     st.win = w;
-    lsSet("fastsh_win", w);
+    lsSet("praxis_win", w);
     document.querySelectorAll(".win-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.win === w);
     });
@@ -2041,7 +2041,7 @@
 
   function setChartMode(mode) {
     st.chartMode = mode;
-    lsSet("fastsh_chart", mode);
+    lsSet("praxis_chart", mode);
     document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.chart === mode);
     });
@@ -2099,7 +2099,7 @@
   async function postApi(path) {
     const res = await fetch(path, {
       method: "POST",
-      headers: { "X-Fastsh-Token": TOKEN }
+      headers: { "X-Praxis-Token": TOKEN }
     });
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
@@ -2793,7 +2793,7 @@
       btn.addEventListener("click", () => {
         st.preset = btn.dataset.preset;
         st.presetExplicit = true;
-        lsSet("fastsh_rate_preset", st.preset);
+        lsSet("praxis_rate_preset", st.preset);
         renderPopoverInputs();
         if (st.snap) renderHero(st.snap);
         if ($("shareModal").classList.contains("open")) renderShareCard();
@@ -2846,7 +2846,7 @@
     ctx.font = `600 22px ${UI_FONT}`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("fastsh", 76, 66);
+    ctx.fillText("praxis", 76, 66);
 
     const winLabel = snap.window === "all" ? tr("share.allTime") : tr("share.lastWin", { win: snap.window });
     const stamp = new Date().toLocaleDateString(activeLocale(), { year: "numeric", month: "short", day: "numeric" });
@@ -2952,11 +2952,11 @@
 
     if (snap.savings_config) {
       applySavingsConfig(snap.savings_config);
-      if (lsGet("fastsh_custom_rate", "") === "") st.customRate = DEFAULTS.customRate;
-      if (lsGet("fastsh_spawn_ms", "") === "") st.spawnMs = DEFAULTS.spawnMs;
-      if (lsGet("fastsh_turn_s", "") === "") st.turnS = DEFAULTS.turnS;
-      if (lsGet("fastsh_bpt", "") === "") st.bpt = DEFAULTS.bpt;
-      if (lsGet("fastsh_turn_ktok", "") === "") st.turnKTok = DEFAULTS.turnKTok;
+      if (lsGet("praxis_custom_rate", "") === "") st.customRate = DEFAULTS.customRate;
+      if (lsGet("praxis_spawn_ms", "") === "") st.spawnMs = DEFAULTS.spawnMs;
+      if (lsGet("praxis_turn_s", "") === "") st.turnS = DEFAULTS.turnS;
+      if (lsGet("praxis_bpt", "") === "") st.bpt = DEFAULTS.bpt;
+      if (lsGet("praxis_turn_ktok", "") === "") st.turnKTok = DEFAULTS.turnKTok;
     }
 
     renderFilterAndAlerts(snap);
@@ -3036,7 +3036,7 @@
     $("estPopover").addEventListener("click", e => e.stopPropagation());
 
     $("estResetBtn").addEventListener("click", () => {
-      lsRemove("fastsh_rate_preset");
+      lsRemove("praxis_rate_preset");
       st.presetExplicit = false;
       st.preset = st.snap ? inferHostPreset(st.snap) : DEFAULTS.preset;
       st.customRate = DEFAULTS.customRate;
@@ -3044,11 +3044,11 @@
       st.turnS = DEFAULTS.turnS;
       st.bpt = DEFAULTS.bpt;
       st.turnKTok = DEFAULTS.turnKTok;
-      lsSet("fastsh_custom_rate", st.customRate);
-      lsSet("fastsh_spawn_ms", st.spawnMs);
-      lsSet("fastsh_turn_s", st.turnS);
-      lsSet("fastsh_bpt", st.bpt);
-      lsSet("fastsh_turn_ktok", st.turnKTok);
+      lsSet("praxis_custom_rate", st.customRate);
+      lsSet("praxis_spawn_ms", st.spawnMs);
+      lsSet("praxis_turn_s", st.turnS);
+      lsSet("praxis_bpt", st.bpt);
+      lsSet("praxis_turn_ktok", st.turnKTok);
       renderPopoverInputs();
       if (st.snap) renderHero(st.snap);
       if ($("shareModal").classList.contains("open")) renderShareCard();
@@ -3060,8 +3060,8 @@
         st.preset = "custom";
         st.presetExplicit = true;
         st.customRate = v;
-        lsSet("fastsh_rate_preset", "custom");
-        lsSet("fastsh_custom_rate", v);
+        lsSet("praxis_rate_preset", "custom");
+        lsSet("praxis_custom_rate", v);
         $("presetGrid").querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
         if (st.snap) renderHero(st.snap);
         if ($("shareModal").classList.contains("open")) renderShareCard();
@@ -3072,7 +3072,7 @@
       const v = parseFloat(e.target.value);
       if (Number.isFinite(v) && v >= 0) {
         st.turnKTok = v;
-        lsSet("fastsh_turn_ktok", v);
+        lsSet("praxis_turn_ktok", v);
         if (st.snap) renderHero(st.snap);
         if ($("shareModal").classList.contains("open")) renderShareCard();
       }
@@ -3082,7 +3082,7 @@
       const v = parseFloat(e.target.value);
       if (Number.isFinite(v) && v >= 0) {
         st.spawnMs = v;
-        lsSet("fastsh_spawn_ms", v);
+        lsSet("praxis_spawn_ms", v);
         if (st.snap) renderHero(st.snap);
       }
     });
@@ -3091,7 +3091,7 @@
       const v = parseFloat(e.target.value);
       if (Number.isFinite(v) && v >= 0) {
         st.turnS = v;
-        lsSet("fastsh_turn_s", v);
+        lsSet("praxis_turn_s", v);
         if (st.snap) renderHero(st.snap);
       }
     });
@@ -3123,7 +3123,7 @@
 
     $("copyInstallBtn").addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText("fastsh install --with-rules");
+        await navigator.clipboard.writeText("praxis install --with-rules");
         showToast(tr("toast.copiedCmd"));
       } catch (_) {
         showToast(tr("toast.copyUnavail"));
@@ -3169,7 +3169,7 @@
     $("downloadPngBtn").addEventListener("click", () => {
       renderShareCard();
       const a = document.createElement("a");
-      a.download = `fastsh-${st.win}.png`;
+      a.download = `praxis-${st.win}.png`;
       a.href = $("shareCanvas").toDataURL("image/png");
       a.click();
     });
@@ -3249,7 +3249,7 @@
       try {
         fetch("/api/goodbye", {
           method: "POST",
-          headers: { "X-Fastsh-Token": TOKEN },
+          headers: { "X-Praxis-Token": TOKEN },
           keepalive: true
         }).catch(() => {});
       } catch (_) {}
