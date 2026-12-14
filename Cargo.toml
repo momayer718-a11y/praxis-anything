@@ -1,0 +1,36 @@
+[package]
+name = "praxis-agent"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+repository = "https://github.com/momayer718-a11y/praxis-agent"
+description = "Standalone Agent-oriented CLI and stdio execution service"
+default-run = "praxis-next"
+
+[lib]
+name = "praxis"
+
+[[bin]]
+name = "praxis-next"
+path = "src/bin/praxis-next.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "schemars", "server", "transport-io"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "io-std", "io-util", "signal"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# Leave distribution stripping to the macOS packaging step.
+strip = "none"

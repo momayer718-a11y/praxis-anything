@@ -1,0 +1,21 @@
+#!/bin/bash
+# Standalone local checks; no install, client profile, model API, or publication.
+set -euo pipefail
+if [[ $(uname -s) != Darwin ]]; then
+  printf 'This acceptance script requires macOS.\n' >&2
+  exit 2
+fi
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+export CARGO_TARGET_DIR="$PWD/target"
+export CARGO_TERM_COLOR=never
+unset BASH_ENV ENV
+python3 -B tests/package_macos.py
+python3 -B tests/select_macos.py
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+cargo build --locked --release
+binary="$CARGO_TARGET_DIR/release/praxis-next"
+/usr/bin/xcrun lipo "$binary" -verify_arch "$(uname -m)"
+python3 -B tests/mcp_stdio.py --binary "$binary"
+python3 -B tests/mcp_lifecycle_stress.py --binary "$binary" --audit-fds
