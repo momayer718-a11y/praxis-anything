@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 license = "Apache-2.0"
-repository = "https://github.com/momayer718-a11y/praxis-agent"
+repository = "https://github.com/momayer718-a11y/praxis-anything"
 description = "Standalone Agent-oriented CLI and stdio execution service"
 default-run = "praxis-next"
 

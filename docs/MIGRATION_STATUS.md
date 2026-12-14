@@ -1,4 +1,8 @@
-# Migrating from Praxis Anything
+# Migrating from the historical Fastsh-derived preview
+
+This guide compares the independent Praxis Anything with the older Fastsh-derived
+preview that previously used the same name. The clean Praxis-fastsh fork tracks
+Fastsh upstream and does not contain the preview's customizations.
 
 `praxis-next` is a separate executable and package, not an in-place upgrade.
 Start from the standalone checkout and use the [macOS package and selector](<MACOS_PACKAGE.md>)

@@ -1,17 +1,16 @@
-# Praxis Agent
+# Praxis Anything
 
-A standalone, Mac-first command executor for agents. The current binary is
-`praxis-next`, so it can coexist with an installed `praxis`. This project has
-its own Cargo manifest, lockfile and Git repository. It builds without a copy
-of Praxis Anything. The upstream project is a behavior reference and external
-benchmark baseline, not the default implementation or a build input.
+A standalone, Mac-first command executor for agents, previously published as
+Praxis Agent. The [Praxis-fastsh repository](https://github.com/momayer718-a11y/praxis-fastsh)
+is a separate fork of Fastsh. This project is not a fork and does not depend
+on either repository to build or run. Historical Fastsh-derived previews
+are behavior references only.
 
-## First release
+## Source preview
 
-[Praxis Agent v0.1.0](https://github.com/momayer718-a11y/praxis-agent/releases/tag/v0.1.0)
-marks the first independent release. This is an early preview for macOS arm64,
-not a drop-in upgrade for the legacy CLI. Build from the tagged source with
-`cargo build --release --locked`; the executable is `target/release/praxis-next`.
+This is an early preview for macOS arm64, not a drop-in upgrade for the legacy CLI.
+Build from source with `cargo build --release --locked`; the executable is
+`target/release/praxis-next`, so it can coexist with an installed `praxis`.
 This project is licensed under [Apache-2.0](<LICENSE>).
 
 ## Build and test

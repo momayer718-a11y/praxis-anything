@@ -1,4 +1,4 @@
-//! Execution, batch, session and file contracts for Praxis Agent.
+//! Execution, batch, session and file contracts for Praxis Anything.
 #[cfg(unix)]
 pub mod artifact;
 #[cfg(unix)]

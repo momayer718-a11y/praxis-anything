@@ -7,8 +7,9 @@ It is not the legacy content-aware document summary, log compactor, automatic
 output formatter, or SHA-256 command. Legacy capabilities below remain pending
 until explicitly replaced and tested; this document does not authorize removal
 or a default executable switch. See the [project scope](<../README.md>)
-for the wider gate. Legacy links below point to the external reference revision,
-which is not a build dependency.
+for the wider gate. Historical source references below use revision
+`aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51` of the retired Fastsh-derived preview.
+That revision is not part of the clean Praxis-fastsh fork or a build dependency.
 
 ## New explicit file index
 
@@ -81,12 +82,12 @@ error text, run start, and repeat count.
 
 | Legacy path | Actual behavior | Migration disposition |
 | --- | --- | --- |
-| [smart_digest](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/digest.rs#L2705>) | Content-aware text rendering for JSON, tables, build logs, Markdown, code, diff and flat text; budget-dependent cards/maps, diagnostic selection and jump hints. | Pending independent structured-summary contract and format-specific fixtures. New heading index is not a replacement. |
-| [single-run and batch formatting](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/output.rs>) | Human-oriented output caps, headers, per-job allocation, source references and spill jump hints; `compact` alters formatting. | Pending formatter compatibility decision. Do not silently enable document indexing for run/batch output. |
-| [CLI fetch transformation](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/main.rs#L704-L725>) | Successful unfiltered non-raw source output exceeding the configured cap can be automatically digested. Raw/filtered/query paths bypass this transformation; piping/redirect behavior is explicitly part of the legacy path. | Pending fetch/source-reference integration. Explicit file indexing is not network fetch or automatic output transformation. |
-| [compact builtin](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/builtins_text.rs#L2880-L2917>) | `compact [OPTIONS] [FILE...]` reads text inputs, strips ANSI and folds repetitive logs, then writes text with a trailing newline when needed. | Exact-line JSON compaction exists in the preview, but legacy pipeline, ANSI stripping, heuristic folds and plain-text formatting are not compatible. |
-| [fold_compact](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/output.rs#L615>) | Heuristic repeated-line/build/test-progress reduction; e.g. more than four adjacent build chatter lines become a counted folded marker. | Pending tests for diagnostic preservation, repetition thresholds, escape handling and output fidelity. |
-| [overflow handling](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/output.rs#L11-L16>) | Legacy temporary text spill and retention policies feed retrieval hints alongside summaries. | Pending legacy provenance/path and lifetime compatibility. Connection-scoped artifact handles do not inherit legacy filesystem paths or retention promises. |
+| smart_digest (`src/digest.rs#L2705`) | Content-aware text rendering for JSON, tables, build logs, Markdown, code, diff and flat text; budget-dependent cards/maps, diagnostic selection and jump hints. | Pending independent structured-summary contract and format-specific fixtures. New heading index is not a replacement. |
+| single-run and batch formatting (`src/output.rs`) | Human-oriented output caps, headers, per-job allocation, source references and spill jump hints; `compact` alters formatting. | Pending formatter compatibility decision. Do not silently enable document indexing for run/batch output. |
+| CLI fetch transformation (`src/main.rs#L704-L725`) | Successful unfiltered non-raw source output exceeding the configured cap can be automatically digested. Raw/filtered/query paths bypass this transformation; piping/redirect behavior is explicitly part of the legacy path. | Pending fetch/source-reference integration. Explicit file indexing is not network fetch or automatic output transformation. |
+| compact builtin (`src/builtins_text.rs#L2880-L2917`) | `compact [OPTIONS] [FILE...]` reads text inputs, strips ANSI and folds repetitive logs, then writes text with a trailing newline when needed. | Exact-line JSON compaction exists in the preview, but legacy pipeline, ANSI stripping, heuristic folds and plain-text formatting are not compatible. |
+| fold_compact (`src/output.rs#L615`) | Heuristic repeated-line/build/test-progress reduction; e.g. more than four adjacent build chatter lines become a counted folded marker. | Pending tests for diagnostic preservation, repetition thresholds, escape handling and output fidelity. |
+| overflow handling (`src/output.rs#L11-L16`) | Legacy temporary text spill and retention policies feed retrieval hints alongside summaries. | Pending legacy provenance/path and lifetime compatibility. Connection-scoped artifact handles do not inherit legacy filesystem paths or retention promises. |
 
 The legacy digest is primarily an internal rendering subsystem, not evidence of
 a legacy standalone command with the same argument and JSON schema as the new
@@ -98,9 +99,9 @@ inspection. A heading-only report cannot preserve that contract by renaming fiel
 ## Limits that must not be conflated
 
 Legacy default rendering budgets are 16,384 bytes for a run and 8,800 bytes for
-a batch, with `PRAXIS_MAX_OUTPUT_BYTES` override in the [formatter](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/output.rs#L11-L26>).
+a batch, with `PRAXIS_MAX_OUTPUT_BYTES` override in the formatter (`src/output.rs#L11-L26`).
 These are response rendering budgets, not bounded input scan promises.
-[smart_digest](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/digest.rs#L2705-L2715>) returns the input unchanged when
+smart_digest (`src/digest.rs#L2705-L2715`) returns the input unchanged when
 its budget is zero or the input already fits: **zero there means no truncation**,
 not the new reader's valid lower bound. It adapts presentation to budget, including
 micro-cards below 300 bytes and another compact tier below 1,200 bytes. The legacy
@@ -124,7 +125,7 @@ MCP artifact lifecycle guarantee.
 6. Decide whether an opt-in formatter is needed. Never auto-format run/session
    output or change default execution semantics as a side effect of this index.
 
-The retained [legacy digest](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/digest.rs>), [output formatter](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/output.rs>),
-[compact implementation](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/builtins_text.rs>) and [legacy entry point](<https://github.com/momayer718-a11y/praxis-anything/blob/aea0ec6d0d9f6d92fe7d8d79a69d9bdb841f5e51/src/main.rs>)
-remain production implementation, not replaced code. Completing this narrow
+The retained legacy digest (`src/digest.rs`), output formatter (`src/output.rs`),
+compact implementation (`src/builtins_text.rs`) and legacy entry point (`src/main.rs`)
+are historical implementation references, not features of the independent project. Completing this narrow
 index does not complete the document-summary/compact migration.
