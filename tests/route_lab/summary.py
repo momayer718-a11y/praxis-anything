@@ -15,7 +15,10 @@ def read_rows(source):
     assert rows
     # Legacy logs from LocalModel did not measure prefix reuse. Never
     # silently treat missing accounting on one arm or turn as a cold cache.
-    assert rows[0]["turns"]
+    for row in rows:
+        assert isinstance(row, dict) and {"kind", "seed", "arm"} <= row.keys()
+        assert isinstance(row.get("turns"), list) and row["turns"]
+        assert all(isinstance(turn, dict) for turn in row["turns"])
     tracked = "reused" in rows[0]["turns"][0]
     seen = set()
     ids = defaultdict(set)
@@ -24,20 +27,21 @@ def read_rows(source):
         assert key not in seen, key
         seen.add(key)
         ids[key[:2]].add(row.get("sha256", ""))
-        assert row["turns"]
-        assert type(row["passed"]) is bool
+        assert type(row.get("passed")) is bool
         for name in ("proof", "correct", "strict_passed"):
             if name in row:
                 assert type(row[name]) is bool
         for name in ("wall_ms", "model_ms", "tool_ms"):
             ms = row.get(name)
-            assert type(ms) in (float, int) and math.isfinite(ms) and ms >= 0
+            # Python integers are finite. Converting a large one to float can overflow.
+            assert type(ms) is int or (type(ms) is float and math.isfinite(ms))
+            assert ms >= 0
         if "proof" in row:
-            assert row["passed"] == (row["proof"] and row["correct"])
+            assert row["passed"] == (row["proof"] and row.get("correct"))
         if "strict_passed" in row:
             assert not row["strict_passed"] or row["passed"]
         assert all(
-            type(v[field]) is int and v[field] > 0
+            type(v.get(field)) is int and v[field] > 0
             for v in row["turns"]
             for field in ("input", "output")
         )

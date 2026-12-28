@@ -270,6 +270,8 @@ class TestEndpoints(unittest.TestCase):
             "看lines 的第三项",
             "请读取headings和symbols中的第三项",
             "请读取lines跟symbols中的第三项",
+            "请分别读取lines, symbols中的第三项",
+            "请分别读取LiNeS , symbols中的第三项",
             "请读取headings以及symbols中的第三项",
             "取symbols、lines、symbols 的第三项",
             "取 source lines 数组里的第三项",

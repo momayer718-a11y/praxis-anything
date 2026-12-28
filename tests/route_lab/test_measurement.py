@@ -165,6 +165,23 @@ class Measurement(unittest.TestCase):
             with self.subTest(clock=clock), self.assertRaises(AssertionError):
                 read_rows(self.file([broken]))
 
+    def test_mandatory_measurements_fail_with_an_assertion(self):
+        for field in ("passed", "turns", "input", "output"):
+            row = dict(self.entries[0])
+            row.pop(field)
+            with self.subTest(field=field), self.assertRaises(AssertionError):
+                read_rows(self.file([row]))
+        for field in ("input", "output"):
+            row = dict(self.entries[0], turns=[dict(t) for t in self.entries[0]["turns"]])
+            row["turns"][0].pop(field)
+            with self.subTest(turn=field), self.assertRaises(AssertionError):
+                read_rows(self.file([row]))
+
+    def test_nonnegative_integer_clocks_need_no_float_conversion(self):
+        large = 10**309
+        row = dict(self.entries[0], wall_ms=large, model_ms=large, tool_ms=0)
+        self.assertEqual(read_rows(self.file([row]))[0]["model_ms"], large)
+
     def test_reject_unpaired_and_inconsistent_runs(self):
         for data in [
             self.entries[:-1],
