@@ -42,7 +42,9 @@ def read_rows(source):
             for field in ("input", "output")
         )
         for side in ["input", "output"]:
-            assert type(row.get(side)) is int
+            # Older logs permit 5.0 as a summary of five tokens. The turn
+            # counts above are exact integers and booleans cannot be totals.
+            assert type(row.get(side)) in (int, float)
             assert row[side] == sum(t[side] for t in row["turns"])
         row["tokens"] = row["input"] + row["output"]
         available = 0

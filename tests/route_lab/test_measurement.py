@@ -135,6 +135,20 @@ class Measurement(unittest.TestCase):
         self.assertEqual(v["both_pass"]["n"], 1)
         self.assertEqual(v["both_pass"]["latency_drop"], 66.67)
 
+    def test_integral_row_totals_remain_compatible_with_legacy_logs(self):
+        row = dict(self.entries[0], input=5, output=2, turns=[dict(input=5, output=2)])
+        for field in ("input", "output"):
+            with self.subTest(field=field):
+                old = dict(row, **{field: float(row[field])})
+                result, = read_rows(self.file([old]))
+                self.assertEqual((result["tokens"], result["cached"], result["fresh"]), (7, 0, 7))
+                for value in (row[field] + 0.5, str(row[field]), None):
+                    with self.assertRaises(AssertionError):
+                        read_rows(self.file([dict(row, **{field: value})]))
+                turn = dict(row["turns"][0], **{field: float(row[field])})
+                with self.assertRaises(AssertionError):
+                    read_rows(self.file([dict(row, turns=[turn])]))
+
     def test_boolean_totals_cannot_impersonate_one_token(self):
         record = dict(self.entries[0], input=1, output=1, turns=[dict(input=1, output=1)])
         for side in ("input", "output"):
