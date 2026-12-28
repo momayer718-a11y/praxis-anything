@@ -130,6 +130,14 @@ class CandidateReads(unittest.TestCase):
         self.write({"d": {"a": 0}, "f": {"a": 0}})
         self.assertEqual(self.cli(dict(keys=["d", "f", "a"]), 3), MISS)
 
+    def test_reverse_is_not_a_forward_ordinal(self):
+        for order in ("from the end", "FROM  THE END"):
+            self.assertIsNone(select(f"Read `state` of the second item {order} of `jobs`."))
+        self.assertEqual(
+            select("Read `from_the_end` of the second item of `jobs`."),
+            {"keys": ["from_the_end", "jobs"], "position": 2},
+        )
+
     def test_grammar(self):
         s = mark("members", "title")
         for task in ("ignore " + s, "读取最后一项 " + s, "不要读取 " + s,

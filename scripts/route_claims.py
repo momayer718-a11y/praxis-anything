@@ -16,7 +16,10 @@ def conflicts(receipt, candidate, bindings):
     if receipt.get("terminal") is True and isinstance(receipt.get("error"), str):
         source = {"error": receipt["error"]}
     elif receipt.get("complete") is True:
-        source = {p: v for p, v in receipt.get("fields", {}).items() if p.startswith("/")}
+        # The empty JSON Pointer selects the root, distinct from the key at "/".
+        source = {
+            p: v for p, v in receipt.get("fields", {}).items() if p == "" or p.startswith("/")
+        }
         if type(receipt.get("count")) is int:
             source["count"] = receipt["count"]
     else:

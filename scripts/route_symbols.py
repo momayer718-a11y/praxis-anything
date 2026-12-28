@@ -9,7 +9,7 @@ else:
     import route_source as route
 
 _BRANCH = re.compile(r"^(?:if|elif|else|except|match|case|while|for|catch)\b|=>")
-_REF = re.compile(r"\b(?:[A-Z]\w*|[a-z_]\w*(?=\s*\())")
+_REF = re.compile(r"\b(?:_*[A-Z]\w*|[a-z_]\w*(?=\s*\())")
 
 
 def _hits(goal, files, rows, items):

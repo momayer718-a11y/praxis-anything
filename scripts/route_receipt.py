@@ -34,7 +34,7 @@ FILTER = re.compile(
     r"任意|满足|结尾的|开头的记录|相同|不同|升序|降序|最大|最小|(?:为|是).{1,16}的(?:符号|声明|标题|记录)|"
     r"\b(?:matching|matches|whose|only if|starts? with|ends? with|containing|contains|"
     r"with|where the|filtered|before|after|except|exclude|previous|next|each|every|per|"
-    r"nonempty|non-empty|sorted|reverse|not|penultimate|second to last|level \d+|h[1-6]|"
+    r"nonempty|non-empty|sorted|reverse|not|penultimate|second to last|from\s+the\s+end|level \d+|h[1-6]|"
     r"longest|largest|shortest|smallest|excluding|outside|between|following|preceding|"
     r"ascending|descending|which has|that has|that is|starts|ends|named)\b",
     re.I,

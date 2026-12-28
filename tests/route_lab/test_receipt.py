@@ -10,6 +10,25 @@ from unittest.mock import patch
 
 from mixed_host import ARMS, Comparison, GRANTS, receipts, schedule
 from test_endpoints import DATA, encode
+from route_claims import conflicts
+
+
+class ScalarEvidence(unittest.TestCase):
+    def test_root_scalar_is_typed_and_distinct_from_the_empty_key(self):
+        for expected, wrong in (("007", "7"), (None, "null"), (0, False), (True, 1)):
+            receipt = dict(route="project", complete=True, fields={"": expected})
+            with self.subTest(expected=expected):
+                self.assertEqual(conflicts(receipt, {"id": expected}, {"id": ""}), [])
+                self.assertEqual(conflicts(receipt, {"id": wrong}, {"id": ""}), ["id"])
+                self.assertEqual(conflicts(receipt, {}, {"id": ""}), ["id"])
+                self.assertIsNone(conflicts(receipt, {}, {"id": "/"}))
+
+    def test_unavailable_or_non_scalar_proof(self):
+        for fields in ({"": []}, {"": {}}, {"/": 3}, {"count": 4}):
+            proof = dict(route="project", complete=True, fields=fields)
+            self.assertIsNone(conflicts(proof, {}, {"value": ""}))
+            self.assertIsNone(conflicts(proof, {}, {"size": "count"}))
+        self.assertIsNone(conflicts(dict(complete=False, fields={"": 7}), {}, {"id": ""}))
 
 
 class Mixed(unittest.TestCase):
@@ -49,6 +68,8 @@ class Mixed(unittest.TestCase):
             "first function",
             "the third symbol with a name",
             "second to last record",
+            "Get the second symbol from the end.",
+            "Get the 3rd symbol FROM  THE END.",
             "the last source line",
             "first byte",
             "the 11st item",

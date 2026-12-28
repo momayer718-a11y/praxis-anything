@@ -215,6 +215,17 @@ class SourceRouteTests(unittest.TestCase):
             self.assertIn("Count 10.", got)
             self.assertNotIn("Install", got)
 
+    def test_legacy_fence_label_and_bare_cr_are_data(self):
+        section = (
+            "## Examples\n```text `label`\n## Literal\n```\r \n"
+            "## Still inside\n``` \t\n### Details\nCount 10.\n"
+        )
+        text = section + "## Install\n" + filler("-")
+        got = read("Read `Examples`", {"a.md": text})["a.md"]
+        self.assertIn("## Still inside", got)
+        self.assertIn("Count 10.", got)
+        self.assertNotIn("Install", got)
+
     def test_second_hop_constant(self):
         src = (
             "SIZE = 7\n"

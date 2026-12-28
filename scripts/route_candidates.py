@@ -36,7 +36,7 @@ BAD_CONTEXT = re.compile(
     r"筛选|过滤|符合|满足|排序|统计|计数|总数|非空|匹配|第.{0,7}行|行号|源文件|原文件|"
     r"只返回|仅返回|格式|输出|示范|去重|相对于|不显示|除此|除去|不包括|不需要|不应|"
     r"\b(?:no|not|never|without|except|exclude|skip|ignore|example|translate|last|"
-    r"penultimate|reverse|matches|matching|filter|where|sorted|count|sum|total|how many|"
+    r"penultimate|reverse|from\s+the\s+end|matches|matching|filter|where|sorted|count|sum|total|how many|"
     r"line|lines|source file|index|offset|output|return only|as json|deduplicate|excluding|"
     r"but|instead|ignore|omit)\b|(?:[=!<>]=|[<>{}\[\];])",
     re.I,

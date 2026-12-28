@@ -29,6 +29,20 @@ class NamedFunctionTests(unittest.TestCase):
                         source_route.prepare(request, policy)["ranges"][path], [(1, 3)]
                     )
 
+    def test_private_constant_is_a_direct_dependency(self):
+        for name in ("_DEFAULT", "__Max2"):
+            source = (
+                f"{name}: int = 33\n\n\n"
+                "_arg = 7\n\n\n"
+                "DEFAULT = 9\n\n\n"
+                f"def check_status(_arg):\n    return {name} + _arg\n"
+            )
+            question = {"goal": "What does check_status() return?", "files": {"a.py": source}}
+            for policy in ("symbol", "auto"):
+                with self.subTest(name=name, policy=policy):
+                    result = source_route.prepare(question, policy)
+                    self.assertEqual(result["ranges"]["a.py"], [(1, 1), (10, 11)])
+
     def test_shared_terms_are_not_locators(self):
         many = "    # result, status, exit_code and stderr are ordinary properties\n" * 140
         source = (
