@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub const MAX_INPUT_BYTES: usize = 1024 * 1024;
 pub const MAX_BATCH_INPUT_BYTES: usize = 8 * 1024 * 1024;
-#[derive(Debug, Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum InputStream {
     Stdout,
@@ -25,6 +25,17 @@ pub struct InputBinding {
     pub stream: InputStream,
     #[serde(default)]
     pub mode: InputMode,
+    /// Select a required string in one complete JSON document (RFC 6901).
+    #[serde(default)]
+    pub json_string: Option<String>,
+}
+
+#[derive(Debug)]
+pub struct ResolvedInput {
+    source: usize,
+    stream: InputStream,
+    mode: InputMode,
+    json_string: Option<String>,
 }
 
 pub const MAX_JOBS: usize = 256;
@@ -48,7 +59,7 @@ pub struct Job {
     pub run: ValidatedRun,
     pub after: Vec<usize>,
     pub after_any: Vec<usize>,
-    pub inputs: BTreeMap<String, (usize, InputStream, InputMode)>,
+    pub inputs: BTreeMap<String, ResolvedInput>,
 }
 #[derive(Debug)]
 pub struct Plan {
@@ -124,7 +135,22 @@ impl Plan {
                 if !after.contains(&index) && !after_any.contains(&index) {
                     after_any.push(index);
                 }
-                inputs.insert(name, (index, binding.stream, binding.mode));
+                if binding
+                    .json_string
+                    .as_ref()
+                    .is_some_and(|p| p.len() > 4096 || !crate::jsonl::valid_pointer(p))
+                {
+                    return Err(format!("invalid json_string pointer for {name}"));
+                }
+                inputs.insert(
+                    name,
+                    ResolvedInput {
+                        source: index,
+                        stream: binding.stream,
+                        mode: binding.mode,
+                        json_string: binding.json_string,
+                    },
+                );
             }
             validated.push(Job {
                 id: job.id,
@@ -141,7 +167,7 @@ impl Plan {
             let budget: usize = job
                 .inputs
                 .values()
-                .map(|(i, _, _)| validated[*i].run.max_output_bytes)
+                .map(|input| validated[input.source].run.max_output_bytes)
                 .sum();
             if budget > MAX_INPUT_BYTES {
                 return Err("job input budget exceeds 1 MiB".into());
@@ -239,25 +265,24 @@ impl Plan {
                     if started[i] || results[i].is_some() {
                         continue;
                     }
-                    let reason = if cancel.is_cancelled() {
-                        Some("batch cancelled")
-                    } else if fail_fast && failed {
-                        Some("fail_fast")
-                    } else if job
-                        .inputs
-                        .values()
-                        .any(|(d, _, _)| results[*d].as_ref().is_some_and(|r| !r.success()))
-                    {
-                        Some("input_unavailable: source unsuccessful")
-                    } else if job
-                        .after
-                        .iter()
-                        .any(|&d| results[d].as_ref().is_some_and(|r| !r.success()))
-                    {
-                        Some("dependency failed")
-                    } else {
-                        None
-                    };
+                    let reason =
+                        if cancel.is_cancelled() {
+                            Some("batch cancelled")
+                        } else if fail_fast && failed {
+                            Some("fail_fast")
+                        } else if job.inputs.values().any(|input| {
+                            results[input.source].as_ref().is_some_and(|r| !r.success())
+                        }) {
+                            Some("input_unavailable: source unsuccessful")
+                        } else if job
+                            .after
+                            .iter()
+                            .any(|&d| results[d].as_ref().is_some_and(|r| !r.success()))
+                        {
+                            Some("dependency failed")
+                        } else {
+                            None
+                        };
                     if let Some(reason) = reason {
                         results[i] = Some(JobOutcome::Skipped {
                             reason: reason.into(),
@@ -275,27 +300,50 @@ impl Plan {
                     }
                     let mut inputs = BTreeMap::new();
                     let mut bytes = 0;
+                    // Share a parse only within this consumer. Never conflate
+                    // stderr and stdout, or retain documents across jobs.
+                    let mut documents = HashMap::new();
                     let mut unavailable = false;
-                    for (name, (source, stream, mode)) in &job.inputs {
-                        let Some(JobOutcome::Completed { result }) = &results[*source] else {
+                    for (name, binding) in &job.inputs {
+                        let Some(JobOutcome::Completed { result }) = &results[binding.source]
+                        else {
                             unavailable = true;
                             break;
                         };
-                        let capture = match stream {
+                        let capture = match binding.stream {
                             InputStream::Stdout => &result.stdout,
                             InputStream::Stderr => &result.stderr,
                         };
-                        bytes += capture.text.len();
-                        if !result.success()
-                            || capture.truncated
-                            || capture.lossy_utf8
-                            || (*mode == InputMode::Text && capture.text.contains('\0'))
+                        if !result.success() || capture.truncated || capture.lossy_utf8 {
+                            unavailable = true;
+                            break;
+                        }
+                        let value = if let Some(pointer) = &binding.json_string {
+                            let doc = documents
+                                .entry((binding.source, binding.stream))
+                                .or_insert_with(|| {
+                                    serde_json::from_str::<serde_json::Value>(&capture.text)
+                                });
+                            let Ok(doc) = doc else {
+                                unavailable = true;
+                                break;
+                            };
+                            let Some(text) = doc.pointer(pointer).and_then(|v| v.as_str()) else {
+                                unavailable = true;
+                                break;
+                            };
+                            text.to_owned()
+                        } else {
+                            capture.text.clone()
+                        };
+                        bytes += value.len();
+                        if (binding.mode == InputMode::Text && value.contains('\0'))
                             || bytes > MAX_INPUT_BYTES
                         {
                             unavailable = true;
                             break;
                         }
-                        inputs.insert(name.clone(), capture.text.clone());
+                        inputs.insert(name.clone(), value);
                     }
                     if unavailable {
                         failed = true;
@@ -378,7 +426,7 @@ struct InputFiles {
 #[cfg(unix)]
 impl InputFiles {
     fn materialize(
-        bindings: &BTreeMap<String, (usize, InputStream, InputMode)>,
+        bindings: &BTreeMap<String, ResolvedInput>,
         inputs: &mut BTreeMap<String, String>,
     ) -> std::io::Result<Option<Self>> {
         use std::io::Write;
@@ -386,10 +434,7 @@ impl InputFiles {
             ffi::{OsStrExt, OsStringExt},
             fs::{MetadataExt, OpenOptionsExt},
         };
-        if !bindings
-            .values()
-            .any(|(_, _, mode)| *mode == InputMode::File)
-        {
+        if !bindings.values().any(|input| input.mode == InputMode::File) {
             return Ok(None);
         }
         let base = std::fs::canonicalize(std::env::temp_dir())?;
@@ -411,8 +456,8 @@ impl InputFiles {
             directory,
             entries: Vec::new(),
         };
-        for (name, (_, _, mode)) in bindings {
-            if *mode != InputMode::File {
+        for (name, binding) in bindings {
+            if binding.mode != InputMode::File {
                 continue;
             }
             let path = owned.path.join(name);
@@ -560,6 +605,7 @@ mod tests {
                 job: source.into(),
                 stream: InputStream::Stdout,
                 mode: InputMode::Text,
+                json_string: None,
             },
         );
     }
@@ -585,6 +631,7 @@ mod tests {
                     job: "a".into(),
                     stream: InputStream::Stdout,
                     mode: InputMode::Text,
+                    json_string: None,
                 },
             );
             assert!(Plan::validate(&w, vec![a, b], 2).is_err());

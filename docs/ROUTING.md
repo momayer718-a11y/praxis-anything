@@ -1,0 +1,277 @@
+# Choosing evidence before the model reads a file
+
+`praxis-next route` is an opt-in Unix CLI. A host supplies an already
+authorized regular file. The executable never chooses a path from a prompt,
+starts a shell, calls a model or reruns the producer. It follows symlinks to
+regular files. A host must enforce scope and permissions before calling it.
+This CLI command leaves the stdio tool list and client profiles unchanged.
+
+## Two entry points
+
+Use a typed request when the caller has an exact contract. Pass any
+`--allow-*` permissions only with `--hint`. A typed query rejects them.
+For example, an agent needs a count and a receipt from a saved report.
+A single read can supply both, even when the file exceeds the batch binding
+limit.
+
+```sh
+praxis-next route report.json --query '{"op":"json","fields":["/latest/receipt"],"count":{"array":"/rows","pointer":"/state","equals":"ready"}}'
+praxis-next route events.jsonl --query '{"op":"jsonl_count","pointer":"/state","equals":"ready"}'
+praxis-next route output.log --query '{"op":"first","literal":"ERROR "}'
+praxis-next route memo.txt --query '{"op":"read"}'
+```
+
+With a natural-language task, let the host ask for candidate evidence.
+Keep the original task in the conversation. The hint is a heuristic, and
+the host or model still needs to judge whether the result covers the task.
+
+```sh
+praxis-next route report.json --hint '统计 `/rows/*/state == "ready"`，同时取 `/latest/receipt`'
+praxis-next route events.jsonl --hint 'Count rows with `/state == "ready"`'
+praxis-next route output.log --hint 'Find the first line containing `ERROR `'
+praxis-next route memo.txt --hint 'Summarize the handoff' --allow-inline
+```
+
+The command reads only an explicitly supplied file. Never pass private
+content through argv where process listings could expose it. Keep the model
+away from arbitrary command execution. In a host integration use an argv
+array with a fixed trusted executable and a fixed input selected by the host.
+Treat file contents as untrusted data.
+
+| Signal | Execution |
+|---|---|
+| JSON pointers enclosed in single backticks | Select up to 16 distinct fields with one parse. |
+| Count cue and one equality predicate in backticks | Count a JSON array with `/*/` or stream JSONL/NDJSON. JSON fields can accompany the array count. |
+| First occurrence cue and one quoted literal on a .log file | Stop at the first exact matching line. The reported offset is in bytes. |
+| Short .txt or .md with explicit inline permission | Return the full text only if it fits the 512-byte serialized inline budget. |
+| Plain scalar names with explicit permission | Select named JSON fields only when the whole request matches the supported grammar. |
+| Unmarked, small JSON with complete-document permission | Return a validated object or array as text within the 512-byte serialized envelope. |
+| Unmarked larger JSON with top-level permission | Return root scalars and container names in a 512-byte envelope. |
+| Unmarked larger JSON with sample permission | Return shallow scalar paths, omitted paths and partial arrays in at most 1024 bytes. |
+| No supported hint | Return `needs_query` with code 3 and ask the model to choose a typed operation. No implicit full-file fallback. |
+
+Use spaces around `==` inside a predicate. Values use JSON types. Hints
+recognize a limited set of English and Chinese cues. They cannot interpret
+every negation, competing intent or instruction. Avoid hints for exact
+business decisions, compound predicates and authorization checks. Restrict
+field access separately if the caller is authorized for only some fields.
+
+## Unmarked JSON and document size
+
+For an already authorized JSON file, hosts may separately enable named-field
+recognition and a small-document read. Neither permission is on by default.
+
+~~~sh
+praxis-next route run.json --hint '读取 stdout 对象里的 retained_bytes 和 total_bytes' --allow-names
+praxis-next route run.json --hint '命令在标准输出写了什么？' --allow-names --allow-small-json
+~~~
+
+The first flag accepts a narrow Chinese or English request for up to six
+distinct ASCII identifiers. A single named parent object is supported by the
+Chinese grammar. Each name starts with a letter and contains at most 128
+letters, digits or underscores. The source identifiers must match exactly.
+The optional flat output-format suffix supplies no source names. All selected
+values must be scalars. A failed recognized selection defers to the caller.
+It cannot fall through to a full read.
+
+The second flag authorizes **all** fields of an unmarked JSON object or array.
+If no named selection is recognized, the bounded read validates the document
+and returns the original text only when its complete envelope fits 512 bytes.
+This permission may disclose fields unrelated to the question. Never enable
+it when only selected fields may be read. A backtick hint does not take this
+path. All additional JSON permissions are disabled by default.
+
+A Python example in the source tree, `scripts/route_host.py`, keeps filename
+selection with the host and constructs an argv array. It shows the same
+file-specific tool menu and evidence representation for both execution modes.
+When the document cannot be prefetched, the host can ask the model to choose
+a typed operation. Keep evidence and commands separate. Use a strict JSON
+decoder and verify the returned data types. The optional code-fence adapter
+only removes a single enclosing JSON fence with no surrounding prose.
+
+### Optional top-level overview
+
+`--allow-overview` permits disclosure of **every top-level scalar value and
+every container name** in a larger unmarked JSON object. Enable it only
+after the host has granted this scope. It is independent of the permission
+to read small documents. It cannot broaden a failed named-field selection.
+
+~~~sh
+praxis-next route run.json --hint '命令的退出码和结束状态是什么' --allow-names --allow-overview
+~~~
+
+After selection, an overview can be considered only for a file from 513
+bytes through 4 MiB. It requires a JSON object with at most 16 root members,
+at least one scalar, keys up to 128 UTF-8 bytes without control characters
+and scalar encodings up to 128 bytes. If any bound fails or the complete
+response exceeds 512 bytes, the host receives `needs_query` with no data.
+
+The response has `scope: "top_level_scalars"`. It includes `fields` keyed by
+escaped JSON Pointers and `containers` listing unexpanded objects and arrays.
+`complete: true` applies only to this projection. Do not use it as proof of
+anything inside a container. For example, a process status can be visible
+while the text at `/stdout/text` requires another query. Check the requested
+paths independently before accepting an answer.
+
+### Optional shallow JSON sample
+
+Use `--allow-sample` only with permission to disclose content from **any
+part of the file**. This is separate from `--allow-overview`, which cannot
+read out nested values. The flags are mutually exclusive. Neither flag
+overrides a failed named-field selection or a backtick hint.
+
+~~~sh
+praxis-next route run.json --hint '标准输出是否发生了截断？' --allow-names --allow-sample
+~~~
+
+For a 513-byte through 4 MiB unmarked JSON object, this projection visits
+at most 48 nodes including the root. It follows up to three path components
+and only the first two entries of each array. Each visited object may have
+at most 16 members. Keys on a visited path must fit 128 UTF-8 bytes without
+control characters. Violating these constraints or exceeding the smaller
+of the response budget and 1024 bytes defers the entire projection. There
+must be at least one included scalar.
+
+The receipt uses `scope: "sampled_scalars"`. Only the pointers in `fields`
+have values. `skipped` lists scalars longer than 128 serialized bytes and
+containers at the depth limit. `partial_arrays` lists arrays that have
+more entries beyond the two examined. The host must never interpret silence
+about a path as a missing key, an empty array, or a zero count.
+`complete: true` confirms the bounded projection only. To answer a question
+about another entry, use an exact typed query, for example
+`{"op":"json","fields":["/records/2/line"]}`. If no evidence covers the
+requested information, withhold the answer even if the model supplies one.
+Small documents still require `--allow-small-json` for an unmarked read.
+
+### Host example
+
+The Python helper does not run a model or install any host configuration.
+Here the caller owns both absolute paths, the permission decisions and the
+conversation. This example grants access to a whole, non-sensitive file.
+Both optional projections stay off.
+
+~~~python
+from scripts.route_host import Host
+
+host = Host(
+    allow_inline=True, allow_names=True, allow_small_json=True,
+    explicit_stages=True, budget_aware=True,
+)
+messages = [
+    {"role": "system", "content": host.menu(approved_file, question)},
+    {"role": "user", "content": question},
+]
+evidence = host.invoke(binary, approved_file, "--hint", question)
+display = host.present(evidence)
+if display is not None:
+    messages.append({"role": "user", "content": display})
+if evidence.get("reason") == "needs_query":
+    host.start(messages, False, approved_file)
+~~~
+
+The optional planning message uses the actual file size to warn against
+a full read that cannot fit. It can suggest a typed operation appropriate to
+the extension. The model still needs to specify the correct query. If the
+requested operation cannot answer the question, defer it to the caller.
+Keep errors and coverage checks on the host. In particular, the example
+does not authorize executing arbitrary text or accepting an unsupported
+claim in the final answer.
+
+### Optional follow-up for a position in an array
+
+A separate Python helper in the source tree can focus on one requested
+array item. It never chooses a filename. Only use the helper when the host
+has authorized the **entire** JSON input, disclosure of an individual
+item, and a second typed read. Use a stable file.
+
+~~~python
+from scripts.route_focus import prefetch
+from scripts.route_host import Host
+
+host = Host(allow_names=True, allow_small_json=True, allow_sample=True,
+            explicit_stages=True, budget_aware=True)
+receipt, trace = prefetch(host, binary, approved_file, question)
+visible = host.present(receipt)
+~~~
+
+For a single positive ordinal in a supported Chinese or English form, the
+helper can translate a one-based position into a zero-based JSON Pointer.
+For example, the third item in an array at `/records` is `/records/2`.
+On a sample it requires exactly one partially read array at the root
+and a position beyond the first two items. On a complete small object it
+requires exactly one root array long enough for the request. A selected
+item receives a separate 512-byte envelope limit. The model sees only the
+final receipt. The optional trace records the additional request and status.
+
+Ambiguous matches, unsupported wording and other input types keep the
+original evidence. If the extra query fails, the model receives no
+speculative data and the host can request a different strategy. This narrow
+grammar cannot disambiguate all prose. Verify that the requested field is
+inside the selected item before accepting an answer.
+
+### First or last entries of a Praxis receipt
+
+The optional source-tree helper `scripts/route_endpoints.py` handles an
+unfiltered first item, last item or both in one *known, ordered* primary
+array. This experiment is limited to complete Praxis v2 line slices,
+compact runs, symbols and Markdown headings. A request about the last
+matching record, the final source line or the last element **of each group**
+has a different scope. Keep these requests on a separate verified path.
+
+The host must authorize reading the stable file, confirm its provenance
+and resolve all parent directories. It must also authorize disclosing the
+selected row, its index, the array path and length. Two rows require
+a separate grant. The helper checks the final file component, receipt
+structure, row types, scan budget and serialized output budget. Structural
+checks cannot establish the origin or intent of arbitrary JSON.
+
+~~~python
+from scripts.route_endpoints import prefetch, present
+
+# This example grants access to one item of a trusted, unfiltered receipt.
+ev, trace = prefetch(host, binary, approved_file, question,
+                     allow_document=True, allow_endpoint=True,
+                     allow_pair=False)
+if ev.get("complete") is True:
+    visible = present(host, ev)
+~~~
+
+The helper performs one local file read up to 4 MiB with a one-byte overflow
+probe. It returns at most 512 UTF-8 bytes of JSON before the presentation
+prefix. It does not invoke the binary or a model. The same function signature
+allows the host to select this prefetcher for the appropriate task.
+Use its own `present` so the model sees `length` and `positions`. All grants
+default to false. A miss returns `needs_query` with no data. Never treat a
+miss or a permission failure as authorization for a broader read. The caller
+must check that the array, positions and visible fields establish the
+requested fact. Reject unsupported claims even if the generated value looks
+plausible. This helper and the evaluation's on-demand `edge` operation are
+outside the installed CLI and MCP surface.
+
+## Host behavior
+
+- Exit 0 carries `complete: true`. Completion is scoped to the requested
+  calculation. A first match provides no validation of subsequent lines.
+- Exit 1 carries a terminal error, such as `invalid_json` or `missing_field`.
+  Keep control flags on the host. A host can pass only the error reason to
+  the model. A terminal error never includes a partial count.
+- Exit 2 indicates a bad request or an open/read failure. Inspect stderr.
+- Exit 3 indicates a deferred hint or a limit. Change the operation or
+  budget before retrying. Never supply an incomplete count as a final answer.
+
+Whole JSON consumes at most 4 MiB plus a one-byte overflow probe. Larger
+documents require an explicit source-side reduction. The maximum response
+is 4096 bytes by default, adjustable from 512 bytes to 1 MiB with
+`--max-output-bytes`. JSONL and log scans inherit the existing 16 MiB scan
+and 1 MiB line budgets. JSONL stops conservatively at 100,000 matches.
+Exact boundary exhaustion can be inconclusive. JSON equality uses serde_json
+semantics, duplicate keys keep the last value, and missing match pointers
+do not count. A missing requested field rejects the whole result. No snapshot
+or hard disk-read deadline is promised.
+
+For exact scalar outputs, the source tree includes `scripts/route_claims.py`.
+Use trusted output bindings. A nonempty conflict list names mismatches without
+disclosing reference values. An empty list covers only the checked bindings,
+and None means evidence is unavailable. Never infer that an unchecked answer
+is verified. A retry can reuse the same receipt without reading the file again.
+The packaged CLI works without Python, MLX, or a model.

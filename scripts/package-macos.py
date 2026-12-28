@@ -17,8 +17,8 @@ ARCH_TARGETS = {"arm64": "aarch64-apple-darwin", "x86_64": "x86_64-apple-darwin"
 # Expand only when a reviewed local compile input is added.
 SOURCES = {"src/bin/praxis-next.rs", *(
     f"src/{name}.rs" for name in """artifact atomic batch bounded_text client_config
-    compact content_digest contract doctor document document_markdown jsonl lib mcp
-    outline process readiness sessions shell_hook slice spill stats text_search""".split()
+    compact content_digest contract doctor document document_markdown first_match jsonl lib mcp
+    outline process readiness route sessions shell_hook slice spill stats text_search""".split()
 )}
 
 

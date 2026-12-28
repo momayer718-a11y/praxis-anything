@@ -46,7 +46,7 @@ impl Default for Options {
         }
     }
 }
-fn valid_pointer(pointer: &str) -> bool {
+pub(crate) fn valid_pointer(pointer: &str) -> bool {
     if !pointer.is_empty() && !pointer.starts_with('/') {
         return false;
     }

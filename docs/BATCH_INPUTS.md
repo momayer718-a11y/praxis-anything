@@ -61,3 +61,51 @@ The binding namespace does not clear unrelated inherited environment variables. 
 Names use uppercase ASCII letters and underscores, at most 128 bytes, with a nonempty suffix. There are at most 64 bindings per job. Preflight conservatively charges each binding its producer's configured per-stream output cap: at most 1 MiB per consumer and 8 MiB across the batch, counting repeated bindings. Actual values remain bounded too. OS argument/environment limits may be smaller and can cause a spawn failure.
 
 This is a new explicit contract, not legacy `$OUT_<id>` source substitution or `$FILE_<id>` compatibility. It does not recover truncated output, stage invalid UTF-8, expose a durable artifact store, or make dynamic runtime failures detectable during preflight.
+
+## Required JSON strings and small MCP replies
+
+For a complete bounded JSON source, add `json_string` to an input binding.
+This example supplies one argument object to the MCP tool `run_batch`.
+
+```json
+{
+  "jobs": [
+    {"id": "read", "cmd": "cat report.json"},
+    {"id": "use", "cmd": "printf '%s' \"$PRAXIS_INPUT_ID\"", "inputs": {
+      "PRAXIS_INPUT_ID": {"job":"read","stream":"stdout","json_string":"/meta/id"}
+    }}
+  ],
+  "max_output_bytes": 262144,
+  "omit_stdout": ["read"]
+}
+```
+
+Structured jobs passed to `praxis-next batch --stdin` accept the same binding
+inside `inputs`. Only MCP `run_batch` accepts `omit_stdout`.
+The pointer uses RFC 6901 escaping, up to 4096 bytes. An empty pointer selects
+the root. Invalid pointers and unknown omission IDs fail before execution.
+A missing value, non-string, malformed document or incomplete capture skips
+the consumer. Empty strings are valid. Embedded NUL requires file mode.
+The parser uses `serde_json::Value` semantics, including the last value for duplicate
+object keys and its standard nesting limit. Multiple bindings reuse one parse
+per source and stream within a consumer. Existing capture and preflight caps
+still apply per binding. For a known large document, project at source with
+a checked command such as jq before binding the result. No automatic retry.
+
+On full batch success, named complete, lossless stdout streams retain capture
+counts but replace `text` with `"omitted": true`. Counts describe capture before
+omission. Stderr is unchanged. Failed or skipped batches keep normal output.
+Omission happens after execution and provides neither confidentiality nor
+a retrieval handle. Leave it off when the original text is needed.
+Rust callers constructing `InputBinding` literals can set `json_string: None`
+to bind the entire stream. The default CLI and stdio JSON formats are unchanged.
+
+Run the projection checks from the repository root with a built binary and
+`jq` available on `PATH`. To compare against an earlier binary, add its path
+before the current binary.
+
+```sh
+python3 tests/projection_edges.py target/release/praxis-next
+```
+
+See [paired measurements](PAIRED_WORKFLOWS.md).

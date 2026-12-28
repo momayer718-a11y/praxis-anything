@@ -24,10 +24,57 @@ enum Commands {
         #[arg(long, default_value_t = 65536)]
         max_output_bytes: usize,
     },
+    /// Route a read-only JSON evidence request (read, json, jsonl_count, first).
+    /// Only complete evidence exits 0. Data error 1, bad request/open 2, budget 3.
+    Route {
+        file: PathBuf,
+        /// Exact typed request. No automatic broadening on failures.
+        #[arg(
+            long,
+            required_unless_present = "hint",
+            conflicts_with_all = [
+                "hint", "allow_inline", "allow_names", "allow_small_json",
+                "allow_overview", "allow_sample",
+            ]
+        )]
+        query: Option<String>,
+        /// Prefetch evidence for explicit backtick hints, or defer with exit 3.
+        #[arg(long)]
+        hint: Option<String>,
+        /// Permit a complete short .txt or .md to be returned for a hint.
+        #[arg(long, requires = "hint")]
+        allow_inline: bool,
+        /// Allow narrow, unquoted scalar JSON name requests with a hint.
+        #[arg(long, requires = "hint")]
+        allow_names: bool,
+        /// Allow returning an entire small JSON document for an unmarked task.
+        #[arg(long, requires = "hint")]
+        allow_small_json: bool,
+        /// Allow all top-level scalars and container names for larger unmarked JSON.
+        #[arg(long, requires = "hint")]
+        allow_overview: bool,
+        /// Allow sampling shallow JSON values, including nested content. Requires full access.
+        #[arg(long, requires = "hint", conflicts_with = "allow_overview")]
+        allow_sample: bool,
+        #[arg(long, default_value_t = 4096)]
+        max_output_bytes: usize,
+    },
     /// Encode adjacent exact UTF-8 lines as reversible JSON runs.
     /// Exit: 0 EOF, 1 data/IO error, 2 usage/open, 3 budget partial.
     Compact {
         file: PathBuf,
+        #[arg(long, default_value_t = 16777216)]
+        max_scan_bytes: usize,
+        #[arg(long, default_value_t = 1048576)]
+        max_line_bytes: usize,
+        #[arg(long, default_value_t = 65536)]
+        max_output_bytes: usize,
+    },
+    /// Return the first UTF-8 line containing a literal. Exit 0 for match or EOF,
+    /// 1 for data errors, 2 for usage/open, 3 for incomplete search.
+    FirstMatch {
+        file: PathBuf,
+        literal: String,
         #[arg(long, default_value_t = 16777216)]
         max_scan_bytes: usize,
         #[arg(long, default_value_t = 1048576)]
@@ -372,6 +419,68 @@ fn execute(cli: Cli, cancel: praxis::process::Cancellation) -> Result<i32, Strin
             } else {
                 3
             })
+        }
+        Commands::Route {
+            file,
+            query,
+            hint,
+            allow_inline,
+            allow_names,
+            allow_small_json,
+            allow_overview,
+            allow_sample,
+            max_output_bytes,
+        } => {
+            let (report, code) = if let Some(task) = hint {
+                praxis::route::prefetch_with_options(
+                    &file,
+                    &task,
+                    praxis::route::HintOptions {
+                        allow_inline,
+                        allow_names,
+                        allow_small_json,
+                        allow_overview,
+                        allow_sample,
+                    },
+                    max_output_bytes,
+                )?
+            } else {
+                let query = query.ok_or("expected --query or --hint")?;
+                if query.len() > 16384 {
+                    return Err("route query exceeds 16 KiB".into());
+                }
+                let need = serde_json::from_str(&query).map_err(|e| e.to_string())?;
+                praxis::route::resolve(&file, need, max_output_bytes)?
+            };
+            emit(
+                libc::STDOUT_FILENO,
+                &serde_json::to_vec(&report).map_err(|e| e.to_string())?,
+                &cancel,
+            )?;
+            Ok(code)
+        }
+        Commands::FirstMatch {
+            file,
+            literal,
+            max_scan_bytes,
+            max_line_bytes,
+            max_output_bytes,
+        } => {
+            let (report, status) = praxis::first_match::read_file(
+                &file,
+                &literal,
+                &praxis::first_match::Options {
+                    max_scan_bytes,
+                    max_line_bytes,
+                    max_output_bytes,
+                },
+            )?;
+            emit(
+                libc::STDOUT_FILENO,
+                &serde_json::to_vec(&report).map_err(|e| e.to_string())?,
+                &cancel,
+            )?;
+            Ok(status)
         }
         Commands::Compact {
             file,

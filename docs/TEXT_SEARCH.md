@@ -13,3 +13,5 @@ Each entry in `matches` has a one-based physical `line` and exact `text`, includ
 The report has `schema_version: 1`, `complete`, `stop_reason`, `bytes_scanned`, `lines_scanned`, `error_line`, `output_bytes`, and `matches`. Counters describe scanner progress: a matching line omitted due to the output limit counts as scanned, while a partial or invalid line does not count as a scanned line. At the exact scan cap the reader does not probe for EOF. The output budget reserves room for metadata; entries that do not fit are omitted whole and scanning stops.
 
 Exit 0 means EOF, including a complete search with zero matches. Exit 3 means partial coverage (`scan_limit` or `output_limit`); exit 1 means a data/read error (`invalid_utf8`, `line_limit`, or `io`), with a one-based `error_line`. Both preserve prior matches. Invalid usage or failure to open an eligible input exits 2 without a report. This CLI operation does not claim compatibility with legacy `grep`/`rg` flags, plain-text output, or their status codes.
+
+For just the earliest matching line and the byte offset of the literal, see [first-match](FIRST_MATCH.md). It can stop as soon as that line has been read.

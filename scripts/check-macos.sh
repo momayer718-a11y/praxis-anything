@@ -19,3 +19,10 @@ binary="$CARGO_TARGET_DIR/release/praxis-next"
 /usr/bin/xcrun lipo "$binary" -verify_arch "$(uname -m)"
 python3 -B tests/mcp_stdio.py --binary "$binary"
 python3 -B tests/mcp_lifecycle_stress.py --binary "$binary" --audit-fds
+python3 -B tests/first_match.py "$binary"
+python3 -B tests/projection_edges.py "$binary"
+for suite in test_contract test_host test_stages test_focus; do
+  python3 -B "tests/route_lab/$suite.py" "$binary"
+done
+python3 -B tests/route_lab/test_measurement.py
+python3 -B tests/route_lab/test_endpoints.py

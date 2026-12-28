@@ -67,6 +67,9 @@ struct BatchArgs {
     max_output_bytes: Option<usize>,
     max_concurrency: Option<usize>,
     fail_fast: Option<bool>,
+    /// Job IDs whose complete successful stdout should be omitted from the response only.
+    #[serde(default)]
+    omit_stdout: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -491,7 +494,7 @@ impl Mcp {
     }
 
     #[tool(
-        description = "Execute a fully validated batch of shell commands. Supply exactly one of cmds or jobs. after requires success; after_any waits for completion. Returns a JSON array of job results in input order."
+        description = "Execute a fully validated batch of shell commands. Supply exactly one of cmds or jobs. after requires success; after_any waits for completion. Input json_string selects a required JSON string by pointer. omit_stdout lists job IDs to suppress complete lossless stdout only on full batch success. Results stay in input order."
     )]
     async fn run_batch(
         &self,
@@ -540,6 +543,13 @@ impl Mcp {
             .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(32)));
         let plan = Plan::validate(&self.workspace, requests, concurrency)
             .map_err(|e| McpError::invalid_params(e, None))?;
+        let omitted: std::collections::HashSet<_> = args.omit_stdout.into_iter().collect();
+        if omitted
+            .iter()
+            .any(|id| !plan.jobs.iter().any(|job| &job.id == id))
+        {
+            return Err(McpError::invalid_params("unknown omit_stdout job", None));
+        }
         let fail_fast = args.fail_fast.unwrap_or(false);
         let results = self
             .execute(ctx, move |cancel| plan.execute(&cancel, fail_fast))
@@ -548,7 +558,39 @@ impl Mcp {
             crate::batch::JobOutcome::Completed { result } => !result.success(),
             crate::batch::JobOutcome::Skipped { .. } => true,
         });
-        json_result(&results, failed)
+        if failed || omitted.is_empty() {
+            return json_result(&results, failed);
+        }
+        // Never suppress a failed, truncated or lossy stream. Preserve all
+        // other fields and distinguish omission from actual empty output.
+        let rows: Vec<_> = results
+            .into_iter()
+            .map(|mut job| {
+                let omit = match &mut job.outcome {
+                    crate::batch::JobOutcome::Completed { result }
+                        if omitted.contains(&job.id)
+                            && result.success()
+                            && !result.stdout.truncated
+                            && !result.stdout.lossy_utf8 =>
+                    {
+                        result.stdout.text.clear();
+                        true
+                    }
+                    _ => false,
+                };
+                let mut row = serde_json::to_value(job)?;
+                if omit {
+                    let stdout = &mut row["result"]["stdout"];
+                    if let Some(fields) = stdout.as_object_mut() {
+                        fields.remove("text");
+                    }
+                    stdout["omitted"] = true.into();
+                }
+                Ok::<_, serde_json::Error>(row)
+            })
+            .collect::<Result<_, _>>()
+            .map_err(|e| McpError::internal_error(e.to_string(), None))?;
+        json_result(&rows, failed)
     }
 }
 

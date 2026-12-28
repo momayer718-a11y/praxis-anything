@@ -16,8 +16,9 @@ This project is licensed under [Apache-2.0](<LICENSE>).
 ## Build and test
 
 The first standalone validation uses macOS 14 arm64 and Rust 1.100.1. Other
-platforms and the minimum Rust version are not yet verified. Python 3 is used
-for black-box tests only. Run the full local release check with
+platforms and the minimum Rust version are not yet verified. Use Python 3.11+ and jq
+for the local checks. The standalone executable requires neither Python
+nor a model. Run the full local release check with
 `bash scripts/check-macos.sh`, or run the development checks individually:
 
 ```sh
@@ -68,6 +69,27 @@ artifact behavior is unchanged.
   explain explicit operations and what they do not replace.
 - [Literal text search](<docs/TEXT_SEARCH.md>) returns matching physical lines from one explicit UTF-8 file with bounded input and output.
 - [Run statistics](<docs/RUN_STATS.md>) aggregate caller-selected receipts as JSON or a static HTML overview, without collecting history.
+
+## Choosing what an agent reads
+
+An agent can request a small read-only receipt for a known fact. For a
+natural-language request, the host may first try an authorized hint and
+let the model plan a query if it does not match. A hint never picks a file
+or runs a producer.
+
+~~~sh
+praxis-next first-match build.log 'error['
+praxis-next route summary.json --query '{"op":"json","fields":["/status"]}'
+praxis-next route build.log --hint 'Locate the first line containing `error[`'
+~~~
+
+- [First match](docs/FIRST_MATCH.md) returns one line and an absolute byte offset.
+- [Evidence routing](docs/ROUTING.md) covers typed projections, JSON and JSONL
+  counts, hints, optional host adapters and disclosure limits.
+- [Batch bindings](docs/BATCH_INPUTS.md) pass selected JSON strings between
+  jobs. A successful MCP batch can omit selected stdout text on request.
+- [Local model measurements](docs/ROUTING_EVALUATION.md) describe the
+  controls, costs, coverage failures and standalone reproduction steps.
 
 This is not an OS sandbox. Run only commands you authorize as your local user;
 checking the working directory does not restrict filesystem access, and a

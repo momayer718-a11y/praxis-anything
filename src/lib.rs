@@ -17,6 +17,8 @@ pub mod doctor;
 pub mod document;
 #[cfg(unix)]
 mod document_markdown;
+#[cfg(unix)]
+pub mod first_match;
 pub mod jsonl;
 #[cfg(unix)]
 pub mod mcp;
@@ -25,6 +27,8 @@ pub mod outline;
 #[cfg(unix)]
 pub mod process;
 pub mod readiness;
+#[cfg(unix)]
+pub mod route;
 #[cfg(unix)]
 pub mod sessions;
 pub mod shell_hook;
