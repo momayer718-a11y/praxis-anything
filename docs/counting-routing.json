@@ -1,0 +1,303 @@
+{
+ "schema": 1,
+ "source": "1d5a2211c55f9282a4b10c25ff0f528eb9d14270",
+ "source_revision": "55de7de6f27b9e12929fd01ad36de7cec2ef91fc",
+ "input_program_sha256": "4375f5cbd02acc1c091474634e8d00bff352f9578b0b2339d91df2d0038357d3",
+ "manifest_sha256": "bdb2af1e6b254b223de558070fdb4e4fb590f590054700354d6dceba7c84bf83",
+ "binary_sha256": "d494e56c498f840a644757abbe961b07aaadc7dbea4e6029d24907df6284c7f0",
+ "models": {
+  "qwen3_4b": {
+   "id": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+   "revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b"
+  },
+  "qwen25_15b": {
+   "id": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+   "revision": "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
+  }
+ },
+ "questions": 4,
+ "orders": 2,
+ "episode_count": 32,
+ "arms": [
+  "prior",
+  "auto"
+ ],
+ "fields": [
+  "proof",
+  "correct",
+  "passed",
+  "strict",
+  "turns",
+  "reads",
+  "input",
+  "output",
+  "cached",
+  "wall_us"
+ ],
+ "results": {
+  "qwen3_4b": {
+   "items": {
+    "public-batch-record": {
+     "size": 8948,
+     "prior_op": "pick",
+     "prior": [
+      [1, 1, 1, 1, 1, 1, 394, 23, 0, 2146130],
+      [1, 1, 1, 1, 1, 1, 394, 23, 0, 2093522]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 394, 23, 0, 2093877],
+      [1, 1, 1, 1, 1, 1, 394, 23, 0, 2089536]
+     ],
+     "same_prompt": true
+    },
+    "public-search-excerpt": {
+     "size": 3282,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 347, 9, 0, 1412641],
+      [1, 1, 1, 1, 1, 1, 347, 9, 0, 1531298]
+     ],
+     "prior_op": "window",
+     "prior": [
+      [0, 0, 0, 0, 1, 1, 446, 8, 0, 1764282],
+      [0, 0, 0, 0, 1, 1, 446, 8, 0, 1801767]
+     ],
+     "same_prompt": false
+    },
+    "public-outline-location": {
+     "size": 657,
+     "prior_op": "window",
+     "prior": [
+      [0, 0, 0, 0, 1, 1, 492, 7, 0, 1876346],
+      [0, 0, 0, 0, 1, 1, 492, 7, 0, 2041869]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 380, 7, 0, 1510230],
+      [1, 1, 1, 1, 1, 1, 380, 7, 0, 1540301]
+     ],
+     "same_prompt": false
+    },
+    "public-artifact-entry": {
+     "size": 623,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 342, 6, 0, 1325110],
+      [1, 1, 1, 1, 1, 1, 342, 6, 0, 1378557]
+     ],
+     "prior_op": "window",
+     "prior": [
+      [0, 0, 0, 0, 1, 1, 435, 6, 0, 1868705],
+      [0, 0, 0, 0, 1, 1, 435, 6, 0, 1694529]
+     ],
+     "same_prompt": false
+    }
+   },
+   "arms": {
+    "prior": {
+     "orders": [
+      {
+       "proof": 1,
+       "correct": 1,
+       "passed": 1,
+       "strict": 1,
+       "turns": 4,
+       "reads": 4,
+       "input": 1767,
+       "output": 44,
+       "cached": 0,
+       "logical": 1811,
+       "fresh": 1811,
+       "wall_s": 7.655463
+      },
+      {
+       "proof": 1,
+       "correct": 1,
+       "passed": 1,
+       "strict": 1,
+       "turns": 4,
+       "reads": 4,
+       "input": 1767,
+       "output": 44,
+       "cached": 0,
+       "logical": 1811,
+       "fresh": 1811,
+       "wall_s": 7.631687
+      }
+     ]
+    },
+    "auto": {
+     "orders": [
+      {
+       "proof": 4,
+       "correct": 4,
+       "passed": 4,
+       "strict": 4,
+       "turns": 4,
+       "reads": 4,
+       "input": 1463,
+       "output": 45,
+       "cached": 0,
+       "logical": 1508,
+       "fresh": 1508,
+       "wall_s": 6.341858
+      },
+      {
+       "proof": 4,
+       "correct": 4,
+       "passed": 4,
+       "strict": 4,
+       "turns": 4,
+       "reads": 4,
+       "input": 1463,
+       "output": 45,
+       "cached": 0,
+       "logical": 1508,
+       "fresh": 1508,
+       "wall_s": 6.539692
+      }
+     ]
+    }
+   },
+   "paired": {
+    "gains": 6,
+    "losses": 0,
+    "both_passed": 2,
+    "faster": 8
+   }
+  },
+  "qwen25_15b": {
+   "items": {
+    "public-batch-record": {
+     "size": 8948,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 394, 31, 0, 809686],
+      [1, 1, 1, 0, 1, 1, 394, 31, 0, 1510874]
+     ],
+     "prior_op": "pick",
+     "prior": [
+      [1, 1, 1, 0, 1, 1, 394, 31, 0, 809583],
+      [1, 1, 1, 0, 1, 1, 394, 31, 0, 1162108]
+     ],
+     "same_prompt": true
+    },
+    "public-search-excerpt": {
+     "size": 3282,
+     "prior_op": "window",
+     "prior": [
+      [0, 0, 0, 0, 1, 1, 446, 24, 0, 816924],
+      [0, 0, 0, 0, 1, 1, 446, 24, 0, 1369396]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 347, 17, 0, 600921],
+      [1, 1, 1, 0, 1, 1, 347, 17, 0, 777605]
+     ],
+     "same_prompt": false
+    },
+    "public-outline-location": {
+     "size": 657,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 380, 15, 0, 609504],
+      [1, 1, 1, 0, 1, 1, 380, 15, 0, 920536]
+     ],
+     "prior_op": "window",
+     "prior": [
+      [0, 0, 0, 0, 1, 1, 492, 14, 0, 727021],
+      [0, 0, 0, 0, 1, 1, 492, 14, 0, 989732]
+     ],
+     "same_prompt": false
+    },
+    "public-artifact-entry": {
+     "size": 623,
+     "prior_op": "window",
+     "prior": [
+      [0, 0, 0, 0, 1, 1, 435, 14, 0, 669602],
+      [0, 0, 0, 0, 1, 1, 435, 14, 0, 1147943]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 342, 14, 0, 579092],
+      [1, 1, 1, 0, 1, 1, 342, 14, 0, 989632]
+     ],
+     "same_prompt": false
+    }
+   },
+   "arms": {
+    "prior": {
+     "orders": [
+      {
+       "proof": 1,
+       "correct": 1,
+       "passed": 1,
+       "strict": 0,
+       "turns": 4,
+       "reads": 4,
+       "input": 1767,
+       "output": 83,
+       "cached": 0,
+       "logical": 1850,
+       "fresh": 1850,
+       "wall_s": 3.02313
+      },
+      {
+       "proof": 1,
+       "correct": 1,
+       "passed": 1,
+       "strict": 0,
+       "turns": 4,
+       "reads": 4,
+       "input": 1767,
+       "output": 83,
+       "cached": 0,
+       "logical": 1850,
+       "fresh": 1850,
+       "wall_s": 4.669179
+      }
+     ]
+    },
+    "auto": {
+     "orders": [
+      {
+       "proof": 4,
+       "correct": 4,
+       "passed": 4,
+       "strict": 0,
+       "turns": 4,
+       "reads": 4,
+       "input": 1463,
+       "output": 77,
+       "cached": 0,
+       "logical": 1540,
+       "fresh": 1540,
+       "wall_s": 2.599203
+      },
+      {
+       "proof": 4,
+       "correct": 4,
+       "passed": 4,
+       "strict": 0,
+       "turns": 4,
+       "reads": 4,
+       "input": 1463,
+       "output": 77,
+       "cached": 0,
+       "logical": 1540,
+       "fresh": 1540,
+       "wall_s": 4.198647
+      }
+     ]
+    }
+   },
+   "paired": {
+    "gains": 6,
+    "losses": 0,
+    "both_passed": 2,
+    "faster": 6
+   }
+  }
+ }
+}

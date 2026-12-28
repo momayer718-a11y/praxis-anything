@@ -101,11 +101,14 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
 - [Large JSON controls](docs/ROUTING_CANDIDATES.md) compare giving the
   model a bounded key search with having the host invoke it directly.
   Making the argument rules explicit closed the completion gap on 4B.
+- [Repository receipts](docs/ROUTING_REPOSITORY.md) test the same size
+  and task policies on existing source files. Per-question measurements
+  include failures and a separate check of an optional counting rule.
 - [Per-order results](docs/standalone-routing.json) include the two local
   models, file digests and task counts. [Check the totals offline](docs/ROUTING_CONTROLS.md#check-the-published-numbers).
 
 Run `python3 -B tests/route_lab/check_results.py --overview` with Python
-3.11+ to check all 9,548 attempts in the four published aggregates and
+3.11+ to check all 9,772 attempts in the six published reports and
 compare the same tasks under different policies. No model or build is
 needed. The check verifies the arithmetic only.
 
@@ -113,6 +116,11 @@ In a [36-question receipt test](docs/ROUTING_CONTROLS.md#does-the-task-add-value
 using the task as well as file size raised passes from 20 to 26 on a local
 4B model and from 8 to 15 on a 1.5B model. Both processed about 5.5% fewer
 tokens after prefix reuse. These results cover individual file questions.
+
+On [24 different repository receipts](docs/ROUTING_REPOSITORY.md),
+the corresponding changes were 20 to 21 and 13 to 15 passes, with
+about 12.5% fewer tokens and 11% less total time. Requiring bare JSON
+changed the 1.5B result from two passes to one.
 
 This is not an OS sandbox. Run only commands you authorize as your local user;
 checking the working directory does not restrict filesystem access, and a

@@ -1,0 +1,863 @@
+{
+ "schema": 1,
+ "source": "1d5a2211c55f9282a4b10c25ff0f528eb9d14270",
+ "source_revision": "23aa2db405bfef219642f71847d7f18c6dbc4ed5",
+ "input_program_sha256": "4375f5cbd02acc1c091474634e8d00bff352f9578b0b2339d91df2d0038357d3",
+ "manifest_sha256": "bdb2af1e6b254b223de558070fdb4e4fb590f590054700354d6dceba7c84bf83",
+ "binary_sha256": "d494e56c498f840a644757abbe961b07aaadc7dbea4e6029d24907df6284c7f0",
+ "models": {
+  "qwen3_4b": {
+   "id": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+   "revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b"
+  },
+  "qwen25_15b": {
+   "id": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+   "revision": "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
+  }
+ },
+ "questions": 24,
+ "orders": 2,
+ "episode_count": 192,
+ "arms": [
+  "static",
+  "auto"
+ ],
+ "fields": [
+  "proof",
+  "correct",
+  "passed",
+  "strict",
+  "turns",
+  "reads",
+  "input",
+  "output",
+  "cached",
+  "wall_us"
+ ],
+ "results": {
+  "qwen3_4b": {
+   "items": {
+    "public-atomic-read": {
+     "size": 10438,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 364, 15, 0, 1748735],
+      [1, 1, 1, 1, 1, 1, 364, 15, 0, 2706228]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 484, 15, 0, 2176215],
+      [1, 1, 1, 1, 1, 1, 484, 15, 0, 3517053]
+     ],
+     "same_prompt": false
+    },
+    "public-artifact-entry": {
+     "size": 623,
+     "auto_op": "window",
+     "auto": [
+      [0, 0, 0, 0, 1, 1, 435, 6, 0, 1803592],
+      [0, 0, 0, 0, 1, 1, 435, 6, 0, 2630778]
+     ],
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 435, 6, 0, 1926978],
+      [0, 0, 0, 0, 1, 1, 435, 6, 0, 2637974]
+     ],
+     "same_prompt": true
+    },
+    "public-guide-volume": {
+     "size": 1057,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 393, 11, 0, 1843992],
+      [1, 1, 1, 1, 1, 1, 393, 11, 0, 2598397]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 478, 11, 0, 2289885],
+      [1, 1, 1, 1, 1, 1, 478, 11, 0, 2768341]
+     ],
+     "same_prompt": false
+    },
+    "public-manifest-boundaries": {
+     "size": 2468,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 371, 18, 0, 2117233],
+      [1, 1, 1, 1, 1, 1, 371, 18, 0, 2538105]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 437, 18, 0, 2826996],
+      [1, 1, 1, 1, 1, 1, 437, 18, 0, 3312612]
+     ],
+     "same_prompt": false
+    },
+    "public-batch-record": {
+     "size": 8948,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 394, 23, 0, 2411759],
+      [1, 1, 1, 1, 1, 1, 394, 23, 0, 2944148]
+     ],
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 506, 9, 0, 3578876],
+      [0, 0, 0, 0, 1, 1, 506, 9, 0, 3013962]
+     ],
+     "same_prompt": false
+    },
+    "public-search-lines": {
+     "size": 225,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 352, 7, 0, 2021206],
+      [1, 1, 1, 1, 1, 1, 352, 7, 0, 2346198]
+     ],
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 343, 7, 0, 2260385],
+      [1, 1, 1, 1, 1, 1, 343, 7, 0, 2535038]
+     ],
+     "same_prompt": false
+    },
+    "public-bytes-tail": {
+     "size": 4791,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 505, 7, 0, 4826687],
+      [1, 1, 1, 1, 1, 1, 505, 7, 0, 2845125]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 505, 7, 0, 5225149],
+      [1, 1, 1, 1, 1, 1, 505, 7, 0, 3849154]
+     ],
+     "same_prompt": true
+    },
+    "public-search-excerpt": {
+     "size": 3282,
+     "auto_op": "window",
+     "auto": [
+      [0, 0, 0, 0, 1, 1, 446, 8, 0, 4828933],
+      [0, 0, 0, 0, 1, 1, 446, 8, 0, 3016285]
+     ],
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 446, 8, 0, 6231986],
+      [0, 0, 0, 0, 1, 1, 446, 8, 0, 2602144]
+     ],
+     "same_prompt": true
+    },
+    "public-compact-opening": {
+     "size": 5097,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 443, 14, 0, 8976205],
+      [1, 1, 1, 1, 1, 1, 443, 14, 0, 2561986]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 337, 14, 0, 6272894],
+      [1, 1, 1, 1, 1, 1, 337, 14, 0, 2322374]
+     ],
+     "same_prompt": false
+    },
+    "public-digest-sample": {
+     "size": 4402,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 450, 18, 0, 7335176],
+      [1, 1, 1, 1, 1, 1, 450, 18, 0, 3680958]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 343, 19, 0, 4598460],
+      [1, 1, 1, 1, 1, 1, 343, 19, 0, 3070331]
+     ],
+     "same_prompt": false
+    },
+    "public-session-title": {
+     "size": 232,
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 345, 11, 0, 3830803],
+      [1, 1, 1, 1, 1, 1, 345, 11, 0, 2083381]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 338, 11, 0, 3793494],
+      [1, 1, 1, 1, 1, 1, 338, 11, 0, 2213889]
+     ],
+     "same_prompt": false
+    },
+    "public-outline-location": {
+     "size": 657,
+     "auto_op": "window",
+     "auto": [
+      [0, 0, 0, 0, 1, 1, 492, 7, 0, 4746176],
+      [0, 0, 0, 0, 1, 1, 492, 7, 0, 2969719]
+     ],
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 492, 7, 0, 3971454],
+      [0, 0, 0, 0, 1, 1, 492, 7, 0, 3023930]
+     ],
+     "same_prompt": true
+    },
+    "public-contract-size": {
+     "size": 14555,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 353, 16, 0, 3106260],
+      [1, 1, 1, 1, 1, 1, 353, 16, 0, 2964811]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 464, 16, 0, 3853206],
+      [1, 1, 1, 1, 1, 1, 464, 16, 0, 3414399]
+     ],
+     "same_prompt": false
+    },
+    "public-readme-titles": {
+     "size": 414,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 363, 16, 0, 3273485],
+      [1, 1, 1, 1, 1, 1, 363, 16, 0, 2399894]
+     ],
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 403, 16, 0, 2901586],
+      [1, 1, 1, 1, 1, 1, 403, 16, 0, 2515651]
+     ],
+     "same_prompt": false
+    },
+    "public-spill-declaration": {
+     "size": 662,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 429, 12, 0, 2858464],
+      [1, 1, 1, 1, 1, 1, 429, 12, 0, 2356237]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 429, 12, 0, 2779753],
+      [1, 1, 1, 1, 1, 1, 429, 12, 0, 2707088]
+     ],
+     "same_prompt": true
+    },
+    "public-package-span": {
+     "size": 637,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 415, 12, 0, 2547153],
+      [1, 1, 1, 1, 1, 1, 415, 12, 0, 2744372]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 483, 12, 0, 2773932],
+      [1, 1, 1, 1, 1, 1, 483, 12, 0, 3091706]
+     ],
+     "same_prompt": false
+    },
+    "public-migration-section": {
+     "size": 656,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 472, 15, 0, 2784363],
+      [1, 1, 1, 1, 1, 1, 472, 15, 0, 3663231]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 472, 15, 0, 2671074],
+      [1, 1, 1, 1, 1, 1, 472, 15, 0, 3425082]
+     ],
+     "same_prompt": true
+    },
+    "public-document-boundary": {
+     "size": 4178,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 434, 8, 0, 2355395],
+      [1, 1, 1, 1, 1, 1, 434, 8, 0, 3013269]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 335, 8, 0, 1722926],
+      [1, 1, 1, 1, 1, 1, 335, 8, 0, 1978535]
+     ],
+     "same_prompt": false
+    },
+    "public-search-header": {
+     "size": 8327,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 444, 12, 0, 2338188],
+      [1, 1, 1, 1, 1, 1, 444, 12, 0, 2541586]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 444, 12, 0, 2441842],
+      [1, 1, 1, 1, 1, 1, 444, 12, 0, 2577362]
+     ],
+     "same_prompt": true
+    },
+    "public-markdown-span": {
+     "size": 5034,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 377, 11, 0, 2135191],
+      [1, 1, 1, 1, 1, 1, 377, 11, 0, 3406330]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 484, 11, 0, 2747379],
+      [1, 1, 1, 1, 1, 1, 484, 11, 0, 3748082]
+     ],
+     "same_prompt": false
+    },
+    "public-selection-sample": {
+     "size": 730,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 451, 10, 0, 2512354],
+      [1, 1, 1, 1, 1, 1, 451, 10, 0, 3309959]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 337, 10, 0, 1697116],
+      [1, 1, 1, 1, 1, 1, 337, 10, 0, 2476296]
+     ],
+     "same_prompt": false
+    },
+    "public-stats-anchor": {
+     "size": 280,
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 361, 7, 0, 2329518],
+      [1, 1, 1, 1, 1, 1, 361, 7, 0, 2395758]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 339, 7, 0, 1849397],
+      [1, 1, 1, 1, 1, 1, 339, 7, 0, 2290388]
+     ],
+     "same_prompt": false
+    },
+    "public-bounded-symbol": {
+     "size": 566,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 440, 7, 0, 2137373],
+      [1, 1, 1, 1, 1, 1, 440, 7, 0, 2577661]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 332, 7, 0, 2052937],
+      [1, 1, 1, 1, 1, 1, 332, 7, 0, 2336834]
+     ],
+     "same_prompt": false
+    },
+    "public-native-sample": {
+     "size": 5690,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 470, 14, 0, 2367268],
+      [1, 1, 1, 0, 1, 1, 470, 14, 0, 2896741]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 348, 10, 0, 2106429],
+      [1, 1, 1, 1, 1, 1, 348, 10, 0, 2482304]
+     ],
+     "same_prompt": false
+    }
+   },
+   "arms": {
+    "static": {
+     "orders": [
+      {
+       "proof": 20,
+       "correct": 20,
+       "passed": 20,
+       "strict": 19,
+       "turns": 24,
+       "reads": 24,
+       "input": 10699,
+       "output": 271,
+       "cached": 0,
+       "logical": 10970,
+       "fresh": 10970,
+       "wall_s": 82.190672
+      },
+      {
+       "proof": 20,
+       "correct": 20,
+       "passed": 20,
+       "strict": 19,
+       "turns": 24,
+       "reads": 24,
+       "input": 10699,
+       "output": 271,
+       "cached": 0,
+       "logical": 10970,
+       "fresh": 10970,
+       "wall_s": 70.106784
+      }
+     ]
+    },
+    "auto": {
+     "orders": [
+      {
+       "proof": 21,
+       "correct": 21,
+       "passed": 21,
+       "strict": 21,
+       "turns": 24,
+       "reads": 24,
+       "input": 9314,
+       "output": 282,
+       "cached": 0,
+       "logical": 9596,
+       "fresh": 9596,
+       "wall_s": 69.795186
+      },
+      {
+       "proof": 21,
+       "correct": 21,
+       "passed": 21,
+       "strict": 21,
+       "turns": 24,
+       "reads": 24,
+       "input": 9314,
+       "output": 282,
+       "cached": 0,
+       "logical": 9596,
+       "fresh": 9596,
+       "wall_s": 64.994902
+      }
+     ]
+    }
+   },
+   "paired": {
+    "gains": 2,
+    "losses": 0,
+    "both_passed": 40,
+    "faster": 39
+   }
+  },
+  "qwen25_15b": {
+   "items": {
+    "public-atomic-read": {
+     "size": 10438,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 484, 26, 0, 871113],
+      [1, 1, 1, 0, 1, 1, 484, 26, 0, 1576026]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 0, 0, 0, 1, 1, 364, 27, 0, 732847],
+      [1, 0, 0, 0, 1, 1, 364, 27, 0, 1320840]
+     ],
+     "same_prompt": false
+    },
+    "public-artifact-entry": {
+     "size": 623,
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 435, 14, 0, 644311],
+      [0, 0, 0, 0, 1, 1, 435, 14, 0, 1061998]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [0, 0, 0, 0, 1, 1, 435, 14, 0, 631516],
+      [0, 0, 0, 0, 1, 1, 435, 14, 0, 1137458]
+     ],
+     "same_prompt": true
+    },
+    "public-guide-volume": {
+     "size": 1057,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 478, 19, 0, 742794],
+      [1, 1, 1, 0, 1, 1, 478, 19, 0, 1386357]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 393, 19, 0, 660903],
+      [1, 1, 1, 0, 1, 1, 393, 19, 0, 1044741]
+     ],
+     "same_prompt": false
+    },
+    "public-manifest-boundaries": {
+     "size": 2468,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 437, 28, 0, 795379],
+      [1, 1, 1, 0, 1, 1, 437, 28, 0, 1461703]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 371, 28, 0, 738187],
+      [1, 1, 1, 0, 1, 1, 371, 28, 0, 1395889]
+     ],
+     "same_prompt": false
+    },
+    "public-batch-record": {
+     "size": 8948,
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 506, 33, 0, 922772],
+      [0, 0, 0, 0, 1, 1, 506, 33, 0, 2060147]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 394, 31, 0, 802119],
+      [1, 1, 1, 0, 1, 1, 394, 31, 0, 1230398]
+     ],
+     "same_prompt": false
+    },
+    "public-search-lines": {
+     "size": 225,
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 343, 15, 0, 565654],
+      [1, 1, 1, 0, 1, 1, 343, 15, 0, 1005810]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 352, 15, 0, 562337],
+      [1, 1, 1, 0, 1, 1, 352, 15, 0, 946568]
+     ],
+     "same_prompt": false
+    },
+    "public-bytes-tail": {
+     "size": 4791,
+     "auto_op": "window",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 505, 15, 0, 722322],
+      [1, 1, 1, 0, 1, 1, 505, 15, 0, 1345612]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 505, 15, 0, 709981],
+      [1, 1, 1, 0, 1, 1, 505, 15, 0, 1418581]
+     ],
+     "same_prompt": true
+    },
+    "public-search-excerpt": {
+     "size": 3282,
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 446, 24, 0, 780114],
+      [0, 0, 0, 0, 1, 1, 446, 24, 0, 1630289]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [0, 0, 0, 0, 1, 1, 446, 24, 0, 764869],
+      [0, 0, 0, 0, 1, 1, 446, 24, 0, 1284681]
+     ],
+     "same_prompt": true
+    },
+    "public-compact-opening": {
+     "size": 5097,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 337, 25, 0, 708095],
+      [1, 1, 1, 0, 1, 1, 337, 25, 0, 1436105]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 443, 26, 0, 807765],
+      [1, 0, 0, 0, 1, 1, 443, 26, 0, 1328544]
+     ],
+     "same_prompt": false
+    },
+    "public-digest-sample": {
+     "size": 4402,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 343, 26, 0, 700216],
+      [1, 1, 1, 0, 1, 1, 343, 26, 0, 1067809]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 450, 26, 0, 836334],
+      [1, 1, 1, 0, 1, 1, 450, 26, 0, 1510726]
+     ],
+     "same_prompt": false
+    },
+    "public-session-title": {
+     "size": 232,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 1, 1, 1, 338, 11, 0, 514876],
+      [1, 1, 1, 1, 1, 1, 338, 11, 0, 870978]
+     ],
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 345, 11, 0, 528056],
+      [1, 1, 1, 1, 1, 1, 345, 11, 0, 1008029]
+     ],
+     "same_prompt": false
+    },
+    "public-outline-location": {
+     "size": 657,
+     "static_op": "window",
+     "static": [
+      [0, 0, 0, 0, 1, 1, 492, 14, 0, 739878],
+      [0, 0, 0, 0, 1, 1, 492, 14, 0, 1166260]
+     ],
+     "auto_op": "window",
+     "auto": [
+      [0, 0, 0, 0, 1, 1, 492, 14, 0, 1017103],
+      [0, 0, 0, 0, 1, 1, 492, 14, 0, 1147931]
+     ],
+     "same_prompt": true
+    },
+    "public-contract-size": {
+     "size": 14555,
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 464, 25, 0, 857016],
+      [1, 0, 0, 0, 1, 1, 464, 25, 0, 1548576]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 353, 27, 0, 723812],
+      [1, 1, 1, 0, 1, 1, 353, 27, 0, 1563748]
+     ],
+     "same_prompt": false
+    },
+    "public-readme-titles": {
+     "size": 414,
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 403, 27, 0, 801500],
+      [1, 1, 1, 0, 1, 1, 403, 27, 0, 1483680]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 363, 27, 0, 765505],
+      [1, 1, 1, 0, 1, 1, 363, 27, 0, 1211495]
+     ],
+     "same_prompt": false
+    },
+    "public-spill-declaration": {
+     "size": 662,
+     "auto_op": "window",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 429, 23, 0, 782604],
+      [1, 1, 1, 0, 1, 1, 429, 23, 0, 1209307]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 429, 23, 0, 792215],
+      [1, 1, 1, 0, 1, 1, 429, 23, 0, 1247096]
+     ],
+     "same_prompt": true
+    },
+    "public-package-span": {
+     "size": 637,
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 483, 23, 0, 874279],
+      [1, 1, 1, 0, 1, 1, 483, 23, 0, 1320628]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 415, 23, 0, 777764],
+      [1, 1, 1, 0, 1, 1, 415, 23, 0, 1240607]
+     ],
+     "same_prompt": false
+    },
+    "public-migration-section": {
+     "size": 656,
+     "auto_op": "window",
+     "auto": [
+      [1, 0, 0, 0, 1, 1, 472, 128, 0, 2137921],
+      [1, 0, 0, 0, 1, 1, 472, 128, 0, 4140371]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 472, 128, 0, 2103764],
+      [1, 0, 0, 0, 1, 1, 472, 128, 0, 4132684]
+     ],
+     "same_prompt": true
+    },
+    "public-document-boundary": {
+     "size": 4178,
+     "auto_op": "pick",
+     "auto": [
+      [1, 0, 0, 0, 1, 1, 335, 17, 0, 601416],
+      [1, 0, 0, 0, 1, 1, 335, 17, 0, 1028032]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 434, 31, 0, 904331],
+      [1, 0, 0, 0, 1, 1, 434, 31, 0, 1373629]
+     ],
+     "same_prompt": false
+    },
+    "public-search-header": {
+     "size": 8327,
+     "auto_op": "window",
+     "auto": [
+      [1, 0, 0, 0, 1, 1, 444, 23, 0, 811050],
+      [1, 0, 0, 0, 1, 1, 444, 23, 0, 1281406]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 444, 23, 0, 809049],
+      [1, 0, 0, 0, 1, 1, 444, 23, 0, 1622183]
+     ],
+     "same_prompt": true
+    },
+    "public-markdown-span": {
+     "size": 5034,
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 484, 23, 0, 885245],
+      [1, 0, 0, 0, 1, 1, 484, 23, 0, 2017696]
+     ],
+     "auto_op": "pick",
+     "auto": [
+      [1, 0, 0, 0, 1, 1, 377, 22, 0, 731052],
+      [1, 0, 0, 0, 1, 1, 377, 22, 0, 1235458]
+     ],
+     "same_prompt": false
+    },
+    "public-selection-sample": {
+     "size": 730,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 337, 18, 0, 631047],
+      [1, 1, 1, 0, 1, 1, 337, 18, 0, 1103670]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 451, 18, 0, 784665],
+      [1, 1, 1, 0, 1, 1, 451, 18, 0, 1134955]
+     ],
+     "same_prompt": false
+    },
+    "public-stats-anchor": {
+     "size": 280,
+     "auto_op": "pick",
+     "auto": [
+      [1, 0, 0, 0, 1, 1, 339, 6, 0, 486466],
+      [1, 0, 0, 0, 1, 1, 339, 6, 0, 899286]
+     ],
+     "static_op": "read",
+     "static": [
+      [1, 1, 1, 1, 1, 1, 361, 7, 0, 545261],
+      [1, 1, 1, 1, 1, 1, 361, 7, 0, 885931]
+     ],
+     "same_prompt": false
+    },
+    "public-bounded-symbol": {
+     "size": 566,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 332, 15, 0, 636922],
+      [1, 1, 1, 0, 1, 1, 332, 15, 0, 932389]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 1, 1, 0, 1, 1, 440, 15, 0, 729248],
+      [1, 1, 1, 0, 1, 1, 440, 15, 0, 1065930]
+     ],
+     "same_prompt": false
+    },
+    "public-native-sample": {
+     "size": 5690,
+     "auto_op": "pick",
+     "auto": [
+      [1, 1, 1, 0, 1, 1, 348, 18, 0, 644396],
+      [1, 1, 1, 0, 1, 1, 348, 18, 0, 1576119]
+     ],
+     "static_op": "window",
+     "static": [
+      [1, 0, 0, 0, 1, 1, 470, 34, 0, 1003589],
+      [1, 0, 0, 0, 1, 1, 470, 34, 0, 1728942]
+     ],
+     "same_prompt": false
+    }
+   },
+   "arms": {
+    "static": {
+     "orders": [
+      {
+       "proof": 20,
+       "correct": 13,
+       "passed": 13,
+       "strict": 2,
+       "turns": 24,
+       "reads": 24,
+       "input": 10699,
+       "output": 628,
+       "cached": 0,
+       "logical": 11327,
+       "fresh": 11327,
+       "wall_s": 20.034313
+      },
+      {
+       "proof": 20,
+       "correct": 13,
+       "passed": 13,
+       "strict": 2,
+       "turns": 24,
+       "reads": 24,
+       "input": 10699,
+       "output": 628,
+       "cached": 0,
+       "logical": 11327,
+       "fresh": 11327,
+       "wall_s": 36.1764
+      }
+     ]
+    },
+    "auto": {
+     "orders": [
+      {
+       "proof": 21,
+       "correct": 15,
+       "passed": 15,
+       "strict": 1,
+       "turns": 24,
+       "reads": 24,
+       "input": 9314,
+       "output": 596,
+       "cached": 0,
+       "logical": 9910,
+       "fresh": 9910,
+       "wall_s": 18.285345
+      },
+      {
+       "proof": 21,
+       "correct": 15,
+       "passed": 15,
+       "strict": 1,
+       "turns": 24,
+       "reads": 24,
+       "input": 9314,
+       "output": 596,
+       "cached": 0,
+       "logical": 9910,
+       "fresh": 9910,
+       "wall_s": 31.650898
+      }
+     ]
+    }
+   },
+   "paired": {
+    "gains": 8,
+    "losses": 4,
+    "both_passed": 22,
+    "faster": 39
+   }
+  }
+ }
+}

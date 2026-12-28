@@ -426,6 +426,24 @@ request a window even on a small receipt. The size split applies to
 the fields it displays. Check the required facts before accepting an answer.
 For a known path or a reliable existing query, use it directly.
 
+#### Counting from one
+
+On a trusted, ordered receipt, a host can pass `count_from_one=True`
+to `route_window.prefetch` with `policy="task"`. The option is off
+by default. For example, `从第 1 项起数，取第 4 项。` states an origin
+and asks for one item. With document and item grants the selector
+requests item four, at zero-based index three. The original question
+is preserved. The size policy ignores this option.
+
+The rule accepts a separate Chinese counting clause and one explicit
+positive position. A missing target, multiple targets, a different
+origin or conflicting named arrays cannot authorize a specific read.
+If no position is selected, the ordinary fallback grants still apply.
+Disable inline and window access for row-only tasks. Explicitly naming
+an array that does not match the receipt prevents the item projection.
+The [four-question check](ROUTING_REPOSITORY.md#follow-up-on-counting-from-one)
+revisits the cases that motivated the change.
+
 ### Compare two authorized first reads
 
 Build the release binary, then run this example from the repository root.

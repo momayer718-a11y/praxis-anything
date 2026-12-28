@@ -31,6 +31,7 @@ python3 -B tests/route_lab/test_receipt.py
 python3 -B tests/route_lab/test_mixed_grade.py
 python3 -B tests/route_lab/test_position.py
 python3 -B tests/route_lab/test_window.py
+python3 -B tests/route_lab/test_counting.py
 python3 -B tests/route_lab/test_window_adapter.py "$binary"
 python3 -B tests/route_lab/test_prompt_order.py
 python3 -B tests/route_lab/test_guidance.py
@@ -44,6 +45,7 @@ python3 -B tests/route_lab/defer_summary.py --check docs/deferred-routing.json
 python3 -B tests/route_lab/candidate_summary.py --check docs/candidate-routing.json
 python3 -B tests/route_lab/candidate_summary.py --signature --check docs/signature-routing.json
 python3 -B tests/route_lab/test_candidate_results.py
+python3 -B tests/route_lab/test_public_results.py
 python3 -B tests/route_lab/check_results.py --overview
 python3 -B tests/route_lab/check_results.py
 python3 -B tests/route_lab/test_results.py

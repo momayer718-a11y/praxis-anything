@@ -212,7 +212,7 @@ def per_pass(arm, score):
     )
 
 
-def overview(primary, deferred, candidates, signature=None):
+def overview(primary, deferred, candidates, signature=None, repository=None, counting=None):
     """Key comparisons use matched sets. Do not pool their denominators."""
     from candidate_summary import check as check_candidates
     from defer_summary import check as check_deferred
@@ -266,6 +266,26 @@ def overview(primary, deferred, candidates, signature=None):
     if signature is not None:
         for model, x in signature["results"].items():
             add("explicit_signature", model, 24, x["new24"]["arms"], "guided", "auto")
+    if repository is not None:
+        from public_summary import check as check_repository
+
+        n += check_repository(repository)
+        assert repository["models"] == primary["models"]
+        for model, x in repository["results"].items():
+            add("repository", model, 24, x["arms"], "static", "auto")
+    if counting is not None:
+        assert repository is not None
+        n += check_repository(counting, counting=True)
+        for key in ("models", "binary_sha256", "input_program_sha256", "manifest_sha256"):
+            assert counting[key] == repository[key]
+        for model, x in counting["results"].items():
+            for name, pair in x["items"].items():
+                previous = repository["results"][model]["items"][name]
+                assert pair["size"] == previous["size"] and pair["prior_op"] == previous["auto_op"]
+                # This particular rerun reproduced all non-timing measurements.
+                for new, old in zip(pair["prior"], previous["auto"], strict=True):
+                    assert new[:-1] == old[:-1]
+            add("counting", model, 4, x["arms"], "prior", "auto")
     return n, rows
 
 
@@ -300,7 +320,7 @@ if __name__ == "__main__":
     out = parser.add_mutually_exclusive_group()
     out.add_argument("--table", action="store_true", help="tab-separated paired changes")
     out.add_argument("--per-pass", action="store_true", help="cost per pass under both scoring rules")
-    out.add_argument("--overview", action="store_true", help="check all four adjacent reports and show key comparisons")
+    out.add_argument("--overview", action="store_true", help="check all six adjacent reports and show key comparisons")
     args = parser.parse_args()
     if not __debug__:
         parser.error("assertions must be enabled")
@@ -309,7 +329,10 @@ if __name__ == "__main__":
         def companion(name):
             return json.loads(args.file.with_name(name + "-routing.json").read_text(encoding="utf-8"))
 
-        count, rows = overview(summary, companion("deferred"), companion("candidate"), companion("signature"))
+        count, rows = overview(
+            summary, companion("deferred"), companion("candidate"),
+            companion("signature"), companion("repository"), companion("counting"),
+        )
         print("Study\tModel\tFrom\tTo\tQuestions\tOrders\tMean passes\tMean bare passes\tGain (pp)"
               "\tLogical saved %\tFresh saved %\tTime saved %")
         for row in rows:

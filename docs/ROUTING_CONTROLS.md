@@ -272,16 +272,21 @@ An arm with zero successes shows `NA`. Strict scoring uses the same traces
 and costs. A client that stops immediately on a fenced reply would need a
 separate measurement.
 
-The third command checks all four adjacent aggregate files, including
+The third command checks all six adjacent reports, including
 [miss notices](deferred-routing.json), [large-file recovery](candidate-routing.json)
-and [explicit tool arguments](signature-routing.json).
+and [explicit tool arguments](signature-routing.json). The
+[repository](repository-routing.json) and [counting](counting-routing.json)
+reports add per-question measurements.
 It prints mean passes per order, mean bare-JSON passes and percent savings
 over all paired attempts. Negative savings indicate increases. The
 `explicit_signature` follow-up reuses the 24 large-file questions.
 The 24 miss-notice inputs and the 24 independent planning questions
-are separate sets. Do not average these rates across studies.
+are separate sets. The [repository test](ROUTING_REPOSITORY.md) uses
+24 additional receipts. Its counting check reuses the four ordinal
+questions. Do not average these rates across studies.
 
-The check expects both models, every policy and all 15 comparisons. It
+The main aggregate check expects both models, every policy and all
+15 original comparisons. It
 recomputes batch totals and the main rates from the reported counts,
 checks that passes, gains and losses agree, and checks token accounting.
 It cannot re-grade responses or verify a stopwatch reading. For that

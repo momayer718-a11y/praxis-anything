@@ -43,9 +43,16 @@ Making the no-argument rule explicit raised the 4B planner to the same
 six passes as direct selection. On 1.5B, the planner dropped to zero
 and direct selection still passed four. These are diagnostic repeats.
 
-The four studies contain 9,548 attempts on 260 questions with 256
+The [repository test](ROUTING_REPOSITORY.md) adds 192 attempts on
+24 previously untested receipt contents from existing project files.
+Against size-only selection, 4B passed 20 → 21 and 1.5B passed 13 → 15.
+The models processed 12.53% and 12.51% fewer tokens, respectively.
+An opt-in counting rule was then tested in 32 additional attempts on
+the same four ordinal questions. Keep this diagnostic separate.
+
+The six reports contain 9,772 attempts on 284 questions with 280
 distinct file contents. Run the [overview](ROUTING_CONTROLS.md#check-the-published-numbers)
-to check all four aggregates and compare the main matched sets.
+to check all six reports and compare the main matched sets.
 
 ## Standalone benchmark
 
