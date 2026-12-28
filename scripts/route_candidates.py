@@ -5,10 +5,12 @@ provides the original task, existing native receipt and budget. Request keys
 are candidates, never an access-control list or an expected answer.
 """
 
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import subprocess
+import unicodedata
 
 if __package__:
     from . import route_focus
@@ -48,7 +50,7 @@ def valid_key(key):
     return (
         type(key) is str and 1 <= len(key.encode()) <= 128
         and (key[0].isalpha() or key[0] == "_")
-        and all(c.isalpha() or c.isdecimal() or c in "_-" for c in key)
+        and all(c.isalnum() or c in "_-" for c in key)
     )
 
 
@@ -80,9 +82,11 @@ def select(task):
     if len(parts) > 1:
         names = parts[1::2]
     else:
+        if any(unicodedata.category(c).startswith("M") for c in plain):
+            return None
         names = [
-            s for s in re.findall(r"[A-Za-z0-9_-]+", plain)
-            if s.lower() not in IGNORE and not s[0].isdigit() and not ORDINAL.fullmatch(s)
+            s for s in re.findall(r"[\w-]+", plain)
+            if s.isascii() and s.lower() not in IGNORE and not s[0].isdigit() and not ORDINAL.fullmatch(s)
         ]
     keys = list(dict.fromkeys(names))
     if not 1 <= len(keys) <= 32 or not all(map(valid_key, keys)):
@@ -126,10 +130,13 @@ def fields_of(receipt):
     return receipt["fields"]
 
 
-def fetch(binary, path, task, previous, *, remaining, allow_document=False, allow_candidates=False):
+def fetch(binary, path, task, previous, *, remaining, allow_document=False, allow_candidates=False,
+          on_withheld=None):
     """Return (receipt, native request) or (None, None) if no call was made."""
     if allow_document is not True or allow_candidates is not True:
         return None, None
+    if on_withheld is not None and not callable(on_withheld):
+        raise TypeError("on_withheld must be callable")
     if not Path(binary).is_absolute() or not Path(path).is_absolute():
         raise ValueError("trusted absolute paths required")
     path = Path(path)
@@ -148,9 +155,12 @@ def fetch(binary, path, task, previous, *, remaining, allow_document=False, allo
         raise ValueError("unexpected projection response")
     ev = json.loads(result.stdout)
     if result.returncode:
-        if ev not in (MISS, {"complete": False, "reason": "scan_limit"},
-                      {"complete": False, "reason": "output_limit"},
-                      {"terminal": True, "error": "invalid_json"}):
+        if result.returncode == 1:
+            valid = ev == {"terminal": True, "error": "invalid_json"} and ev["terminal"] is True
+        else:
+            valid = (type(ev) is dict and set(ev) == {"complete", "reason"} and ev["complete"] is False
+                     and ev["reason"] in ("needs_query", "scan_limit", "output_limit"))
+        if not valid:
             raise ValueError("unrecognized projection failure")
         return ev, value
     used = set()
@@ -166,5 +176,9 @@ def fetch(binary, path, task, previous, *, remaining, allow_document=False, allo
     # Marked keys must all occur. An unrelated candidate cannot stand in for
     # a missing explicitly named object, even if the same leaf exists at root.
     if chr(96) in task and used != set(request["keys"]):
+        if on_withheld is not None:
+            raw = json.dumps(ev, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+            on_withheld(dict(native_route=ev["route"], native_sha256=sha256(raw).hexdigest(),
+                             withheld="missing_marked_key"))
         return dict(MISS), value
     return ev, value

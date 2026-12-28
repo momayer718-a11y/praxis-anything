@@ -273,9 +273,11 @@ if request is not None:
 ~~~
 
 The adapter removes a recognized flat JSON output template. It takes
-backtick-marked names when present and otherwise tries a conservative
-set of ASCII words. It can recognize one simple ordinal. A marked key
-missing from the projection withholds the result. A grammar rejection
+backtick-marked names when present and otherwise tries whole ASCII
+words. It can recognize one simple ordinal. A marked key missing from
+the projection withholds the result. An optional `on_withheld` callback
+receives the native route, receipt digest and reason for that decision.
+Keep this diagnostic within the authorized host. A grammar rejection
 returns `(None, None)` without spending the call. Charge every invocation,
 including an incomplete response, and stop on an unexpected subprocess
 error. Neither the adapter nor the CLI silently expands to a whole read.

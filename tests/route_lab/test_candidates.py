@@ -67,6 +67,33 @@ class CandidateReads(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Host.present(dict(ev, **change))
 
+    def test_no_partial_word_or_hidden_data(self):
+        self.assertIsNone(select("Read café"))
+        self.assertIsNone(select("Read cafe\u0301"))
+        self.assertEqual(select("Read " + mark("x²")), {"keys": ["x²"]})
+        self.write({"a": "HIDDEN", "x²": 42})
+        self.assertIn("x²", Host.present(self.cli({"keys": ["x²"]})))
+        host = candidate_host.Comparison("auto")
+        task = "Get " + mark("a", "b")
+        host.menu(self.path, task)
+        self.assertEqual(host.invoke(BINARY, self.path, "--hint", task), MISS)
+        self.assertEqual(host.meter.remaining, 0)
+        entry = host.meter.calls[-1]
+        self.assertEqual(entry["native_route"], "candidates")
+        self.assertEqual(entry["route"], "needs_query")
+        self.assertEqual(entry["withheld"], "missing_marked_key")
+        self.assertEqual(len(entry["native_sha256"]), 64)
+        self.assertNotIn("HIDDEN", compact(entry))
+
+    def test_failure_code_and_receipt_must_agree(self):
+        self.write({"x": 1})
+        invalid = {"terminal": True, "error": "invalid_json"}
+        for code, data in ((1, MISS), (3, invalid), (3, dict(MISS, complete=0)),
+                           (1, dict(invalid, terminal=1))):
+            response = subprocess.CompletedProcess([], code, stdout=compact(data).encode())
+            with patch("subprocess.run", return_value=response), self.assertRaises(ValueError):
+                fetch(BINARY, self.path, "Read x", MISS, **APPROVED)
+
     def test_duplicate_keys_and_quoting(self):
         for raw in ('{"x":true,"\\u0078":false}', '{"x":"HIDDEN","y":[{"a":1,"a":2}]}',
                     '{"x":"HIDDEN"}',):

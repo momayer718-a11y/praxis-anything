@@ -42,12 +42,14 @@ class Comparison(defer_host.Comparison):
             messages[-1]["content"] += GUIDANCE
 
     def _locate(self, binary, path):
+        hidden = {}
         ev, query = fetch(binary, path, self.goal, self.initial,
-                          remaining=self.meter.remaining, **GRANTS)
+                          remaining=self.meter.remaining, on_withheld=hidden.update, **GRANTS)
         if query is not None:
             self.meter.calls.append(dict(
                 mode="--candidates", query=query, cap=1024,
                 route=ev.get("route") or ev.get("reason") or ev.get("error"),
+                **hidden,
             ))
         return ev
 

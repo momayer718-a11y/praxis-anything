@@ -29,7 +29,7 @@ on the new inputs at a higher fresh-token cost. More specific advice
 did not raise the pass count. Keep these selected misses separate from
 unconditional estimates of completion or cost.
 
-The next [large JSON comparison](ROUTING.md#candidate-scalars-after-a-miss)
+The [large JSON comparison](ROUTING_CANDIDATES.md)
 keeps the first native miss fixed. Its primary control lets the model
 request the same candidate projection with an explicit planning example.
 
