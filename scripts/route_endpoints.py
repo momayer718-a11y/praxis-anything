@@ -401,6 +401,22 @@ SUBJECTS = {
     "headings": r"标题|\bheadings?\b",
 }
 
+# Match whole ASCII identifiers even next to Chinese text. "lines" also
+# has an ordinary English meaning, so require adjacent Chinese context.
+ARRAY_NAME = re.compile(r"(?<![A-Za-z0-9_])(?ai:symbols|headings|lines|runs)(?![A-Za-z0-9_])")
+CHINESE_CONTEXT = re.compile(r"[\u3400-\u9fff、，]")
+
+
+def named_arrays(subject):
+    for match in ARRAY_NAME.finditer(subject):
+        name = match[0].lower()
+        if name == "lines":
+            before = subject[: match.start()].rstrip()[-1:]
+            after = subject[match.end() :].lstrip()[:1]
+            if not CHINESE_CONTEXT.search(before + after):
+                continue
+        yield name
+
 
 def receipt_array(doc, size, question):
     """A complete, flat, unambiguous primary array with a known row shape."""
@@ -428,9 +444,7 @@ def receipt_array(doc, size, question):
         if isinstance(v, (dict, list)):
             return None
     subject = question.split("{", 1)[0]
-    # A counting clause can name the array even without spaces around it.
-    named = re.findall(r"从\s*(?:回执中\s*)?(symbols|headings|lines|runs)\s*(?:的\s*)?第", subject, re.I)
-    if any(name.lower() != key for name in named):
+    if any(name != key for name in named_arrays(subject)):
         return None
     if any(k != key and re.search(expr, subject, re.I) for k, expr in SUBJECTS.items()):
         return None

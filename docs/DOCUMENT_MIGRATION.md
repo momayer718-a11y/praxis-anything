@@ -20,7 +20,9 @@ one-based physical `line`, `level`, and literal `title`. This is navigation, not
 an explanation of document content or a relevance ranking.
 
 The [line scanner](<../src/document_markdown.rs>) recognizes ATX headings with
-one through six hashes and up to three leading spaces. It ignores headings
+one through six hashes and up to three leading spaces. A single UTF-8 BOM at
+byte zero is ignored for recognition and still counts toward byte limits. All
+other U+FEFF characters keep their original meaning. The scanner ignores headings
 inside recognized backtick/tilde fenced code, respects closing delimiter length,
 and excludes syntactic trailing hashes. It does not implement a full Markdown
 AST, Setext headings, container blocks, front matter, inline markup rendering,

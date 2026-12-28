@@ -202,6 +202,17 @@ class SourceRouteTests(unittest.TestCase):
         self.assertIn("Exit 2.", got)
         self.assertNotIn("Install", got)
 
+    def test_fence_with_trailing_text_cannot_close_an_example(self):
+        for fence in ("~~~", "```"):
+            section = (
+                f"## Options\n{fence}txt\n{fence}more\n## Example\n"
+                f"{fence}{fence} \t\n### Details\nCount 10.\n"
+            )
+            src = "# Guide\n" + section + "## Install\n" + filler("-")
+            got = read("Read `Options`", {"a.md": src})["a.md"]
+            self.assertIn("Count 10.", got)
+            self.assertNotIn("Install", got)
+
     def test_second_hop_constant(self):
         src = (
             "SIZE = 7\n"

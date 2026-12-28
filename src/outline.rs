@@ -232,31 +232,25 @@ impl Lexer {
         }
         let mut s = code.trim_start();
         if lang == Language::Rust {
-            if let Some(rest) = s.strip_prefix("pub(") {
-                s = rest.split_once(')')?.1.trim_start();
-            } else if let Some(rest) = s.strip_prefix("pub ") {
-                s = rest.trim_start();
-            }
-            loop {
-                let mut changed = false;
-                for prefix in ["async ", "unsafe ", "default "] {
-                    if let Some(rest) = s.strip_prefix(prefix) {
-                        s = rest.trim_start();
-                        changed = true;
-                        break;
-                    }
-                }
-                if !changed {
-                    break;
+            if let Some(rest) = s.strip_prefix("pub") {
+                if let Some(scope) = rest.trim_start().strip_prefix('(') {
+                    s = scope.split_once(')')?.1.trim_start();
+                } else if rest.starts_with(char::is_whitespace) {
+                    s = rest.trim_start();
                 }
             }
-            if let Some(rest) = s.strip_prefix("const fn ") {
+            while let Some(rest) = ["async", "unsafe", "default"]
+                .iter()
+                .find_map(|modifier| after_word(s, modifier))
+            {
                 s = rest;
-                return identifier(s).map(|name| Symbol {
-                    line,
-                    kind: "fn".into(),
-                    name,
-                });
+            }
+            // Consume const only if the remaining tokens introduce a function.
+            if let Some(rest) = after_word(s, "const") {
+                let candidate = after_word(rest, "unsafe").unwrap_or(rest);
+                if after_word(candidate, "fn").is_some() {
+                    s = candidate;
+                }
             }
         } else if let Some(rest) = s.strip_prefix("async ") {
             s = rest.trim_start();
@@ -274,17 +268,27 @@ impl Lexer {
         }
         let rest = rest.trim_start();
         let rest = if kind == "static" {
-            rest.strip_prefix("mut ").unwrap_or(rest)
+            after_word(rest, "mut").unwrap_or(rest)
         } else {
             rest
         };
-        identifier(rest).map(|name| Symbol {
+        let name = identifier(rest)?;
+        if lang == Language::Rust && kind == "const" && name == "_" {
+            return None;
+        }
+        Some(Symbol {
             line,
             kind: kind.into(),
             name,
         })
     }
 }
+fn after_word<'a>(s: &'a str, word: &str) -> Option<&'a str> {
+    let tail = s.strip_prefix(word)?;
+    tail.starts_with(char::is_whitespace)
+        .then(|| tail.trim_start())
+}
+
 fn identifier(s: &str) -> Option<String> {
     let name: String = s
         .chars()
@@ -420,6 +424,35 @@ mod tests {
         let r=run(b"pub(crate) struct A {}\npub async fn yes() {\n fn nested() {}\n}\nconst fn value() {}",Language::Rust);
         assert_eq!(r.symbols.len(), 3);
     }
+    #[test]
+    fn rust_modifiers_and_anonymous_constants() {
+        let code = b"const _: () = ();\n\
+            pub(crate) const\t unsafe  fn\tfetch() {}\n\
+            pub (super)\tasync/* comment */unsafe fn publish() {}\n\
+            static\tmut\tCOUNT: u8 = 0;\n\
+            const fn_ptr: fn() = callback;\n\
+            const _KEPT: i32 = 1;";
+        let r = run(code, Language::Rust);
+        assert!(r.complete);
+        let items: Vec<_> = r
+            .symbols
+            .iter()
+            .map(|item| (item.line, item.kind.as_str(), item.name.as_str()))
+            .collect();
+        assert_eq!(
+            items,
+            [
+                (2, "fn", "fetch"),
+                (3, "fn", "publish"),
+                (4, "static", "COUNT"),
+                (5, "const", "fn_ptr"),
+                (6, "const", "_KEPT"),
+            ]
+        );
+        let python = run(b"def _(): pass", Language::Python);
+        assert_eq!(python.symbols[0].name, "_");
+    }
+
     #[test]
     fn rust_comments_raw_strings() {
         let r=run(b"/* nested /* x */\nfn fake() {}\n*/\nconst S: &str = r##\"\nfn fake() {}\n\"##;\nfn real() {}",Language::Rust);

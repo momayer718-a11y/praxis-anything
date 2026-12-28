@@ -261,6 +261,27 @@ class TestEndpoints(unittest.TestCase):
         self.save({"declarations": [], "symbols": ["X"]})
         self.assert_defer("What is the final declaration?")
 
+    def test_named_array_in_mixed_language_request(self):
+        raw = encode(DATA)
+        doc = json.loads(raw)
+        for question in (
+            "请读取HEADINGS中的第三项",
+            "查symbols和runs 列表中的第三项",
+            "看lines 的第三项",
+            "请读取headings和symbols中的第三项",
+            "请读取lines跟symbols中的第三项",
+            "请读取headings以及symbols中的第三项",
+            "取symbols、lines、symbols 的第三项",
+        ):
+            self.assertIsNone(tool.receipt_array(doc, len(raw), question))
+        for question in (
+            "取symbols里的第三项",
+            "取my_headings中的第三项",
+            '取第三项仅返回 JSON {"headings":"string"}',
+            "Which lines contain the third symbol?",
+        ):
+            self.assertEqual(tool.receipt_array(doc, len(raw), question), "symbols")
+
     def test_structure(self):
         for doc in (
             [],

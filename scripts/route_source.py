@@ -121,7 +121,10 @@ def _blocks(path, rows):
                 m = re.match(r"^\s*\[\[?[^\]]+\]\]?\s*(?:#.*)?$", row)
             else:
                 mark = re.match(r"^ {0,3}(`{3,}|~{3,})", row)
-                if mark and (not fence or mark[1].startswith(fence)):
+                if mark and (
+                    not fence
+                    or (mark[1].startswith(fence) and not row[mark.end() :].strip(" \t"))
+                ):
                     fence = "" if fence else mark[1]
                     continue
                 m = not fence and re.match(r"^ {0,3}#{1,6}\s", row)

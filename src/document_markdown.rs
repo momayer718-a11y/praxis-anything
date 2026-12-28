@@ -4,6 +4,7 @@
 
 #[derive(Default)]
 pub(crate) struct Scanner {
+    started: bool,
     fence: Option<(u8, usize)>,
 }
 
@@ -13,9 +14,15 @@ fn blank(byte: u8) -> bool {
 
 impl Scanner {
     /// Return a borrowed ATX title and level, excluding syntactic closing hashes.
-    /// Input is one physical line, optionally ending in LF or CRLF. State holds
-    /// only a fence delimiter and length; no input text is retained or allocated.
+    /// Input is one physical line, optionally ending in LF or CRLF. State tracks
+    /// file start and fence syntax; no input text is retained or allocated.
     pub(crate) fn scan<'a>(&mut self, line: &'a str) -> Option<(u8, &'a str)> {
+        let line = if self.started {
+            line
+        } else {
+            self.started = true;
+            line.strip_prefix('\u{feff}').unwrap_or(line)
+        };
         let line = line.strip_suffix('\n').unwrap_or(line);
         let line = line.strip_suffix('\r').unwrap_or(line);
         let indent = line.bytes().take_while(|b| *b == b' ').count();

@@ -101,6 +101,23 @@ mod tests {
         assert_eq!(r.output_bytes, json_len(&r).unwrap());
     }
     #[test]
+    fn leading_bom_counts_as_bytes_but_does_not_hide_markup() {
+        for (input, expected) in [
+            ("\u{feff}# Intro\r\n\u{feff}# Later", (1, "Intro")),
+            ("\u{feff}~~~rs\n# hidden\n~~~~\n## Visible", (4, "Visible")),
+            ("\n\u{feff}# hidden\n# A\u{feff}B", (3, "A\u{feff}B")),
+            ("\u{feff}\u{feff}# hidden\n# Final", (2, "Final")),
+        ] {
+            let r = scan(input.as_bytes(), &Options::default()).unwrap();
+            assert!(r.complete);
+            assert_eq!(r.headings.len(), 1);
+            assert_eq!((r.headings[0].line, r.headings[0].title.as_str()), expected);
+            assert_eq!(r.bytes_scanned, input.len());
+            assert_eq!(r.output_bytes, json_len(&r).unwrap());
+        }
+    }
+
+    #[test]
     fn cap_never_confuses_cut_utf8_or_unterminated_line_with_eof() {
         for (length, lines) in [(4, 1), (5, 1), (7, 1), (10, 2), (11, 2), (13, 2)] {
             let r = scan(

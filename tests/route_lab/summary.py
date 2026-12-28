@@ -30,7 +30,7 @@ def read_rows(source):
             if name in row:
                 assert type(row[name]) is bool
         for name in ("wall_ms", "model_ms", "tool_ms"):
-            ms = row[name]
+            ms = row.get(name)
             assert type(ms) in (float, int) and math.isfinite(ms) and ms >= 0
         if "proof" in row:
             assert row["passed"] == (row["proof"] and row["correct"])
@@ -42,6 +42,7 @@ def read_rows(source):
             for field in ("input", "output")
         )
         for side in ["input", "output"]:
+            assert type(row.get(side)) is int
             assert row[side] == sum(t[side] for t in row["turns"])
         row["tokens"] = row["input"] + row["output"]
         available = 0

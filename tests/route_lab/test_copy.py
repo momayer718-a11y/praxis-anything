@@ -52,6 +52,18 @@ class CopyTests(unittest.TestCase):
         self.assertIsNone(route_copy.layout(r'Only return JSON {"\ud800":string}'))
         self.assertIsNone(route_copy.layout('Only return JSON {"\ud800":string}'))
 
+    def test_json_escaping_preserves_types_and_exclusions(self):
+        fields = {"内容": "字符串", "次数": "Int", "命中": "布尔值"}
+        for ascii_only in (False, True):
+            request = "仅返回 JSON " + json.dumps(fields, ensure_ascii=ascii_only)
+            self.assertEqual(
+                list(route_copy.layout(request).items()),
+                [("内容", str), ("次数", int), ("命中", bool)],
+            )
+            self.assertIsNone(route_copy.guarded(request, items()))
+        for body in (r'{"x":"\uZZZZ"}', r'{"x":"st\u0072ing","x":"int"}', r'{"op":"\u0069nt"}'):
+            self.assertIsNone(route_copy.layout("仅返回 JSON " + body))
+
     def test_bad_schema(self):
         for fmt in (
             '{"n":integer,"n":integer}',

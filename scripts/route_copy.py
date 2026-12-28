@@ -45,7 +45,10 @@ def layout(goal):
         for member in edge.MEMBER.finditer(match[1]):
             key = json.loads(member[1])
             key.encode("utf-8")
-            typ = TYPES.get(member[2].strip('"').lower())
+            placeholder = member[2]
+            if placeholder.startswith('"'):
+                placeholder = json.loads(placeholder)
+            typ = TYPES.get(placeholder.lower())
             if typ is None or key == "op":
                 return None
             fields[key] = typ

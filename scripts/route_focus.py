@@ -79,8 +79,9 @@ def select_pointer(task, receipt):
         doc = json.loads(receipt["text"])
         if not isinstance(doc, dict):
             return None
-        candidates = [k for k, v in doc.items() if isinstance(v, list) and len(v) >= n]
-        if len(candidates) != 1:
+        # A short array is still a possible target of the requested ordinal.
+        candidates = [k for k, v in doc.items() if isinstance(v, list)]
+        if len(candidates) != 1 or len(doc[candidates[0]]) < n:
             return None
         root = "/" + candidates[0].replace("~", "~0").replace("/", "~1")
     else:

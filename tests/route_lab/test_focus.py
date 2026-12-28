@@ -41,6 +41,10 @@ def main(binary):
         "第三项" + chr(96) + "/path" + chr(96),
     ]:
         assert position(phrase) is None, phrase
+    # Count all arrays before checking whether the ordinal is in range.
+    for shorter in ([], [1], [1, 2]):
+        receipt = dict(route="inline", complete=True, text=compact({"a": shorter, "b": [1, 2, 3]}))
+        assert select_pointer("取 a 的第三项", receipt) is None
     with TemporaryDirectory() as tmp:
         path = Path(tmp).resolve() / "report.json"
         host = Host(allow_sample=True, allow_names=True, allow_small_json=True)
@@ -69,6 +73,9 @@ def main(binary):
         result, trace = prefetch(host, binary, path, "第三项")
         assert result.get("reason") == "needs_query" and "fields" not in result
         assert trace["status"] == "output_limit", trace
+        path.write_text(compact({"a": [], "b": [1, 2, 3]}))
+        result, trace = prefetch(host, binary, path, "取 a 的第三项")
+        assert trace is None and result["route"] == "inline"
         path.write_text(compact({"items": [{"n": 0}, {"n": 3}]}))
         result, trace = prefetch(host, binary, path, "第二条记录")
         assert result["fields"] == {"/items/1": {"n": 3}} and trace["initial"] == "inline"

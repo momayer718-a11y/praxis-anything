@@ -135,6 +135,22 @@ class Measurement(unittest.TestCase):
         self.assertEqual(v["both_pass"]["n"], 1)
         self.assertEqual(v["both_pass"]["latency_drop"], 66.67)
 
+    def test_boolean_totals_cannot_impersonate_one_token(self):
+        record = dict(self.entries[0], input=1, output=1, turns=[dict(input=1, output=1)])
+        for side in ("input", "output"):
+            with self.subTest(side=side), self.assertRaises(AssertionError):
+                read_rows(self.file([dict(record, **{side: True})]))
+
+    def test_failed_proof_and_missing_clocks(self):
+        failed = dict(self.entries[-1], proof=False)
+        failed.pop("correct", None)
+        self.assertFalse(read_rows(self.file([failed]))[0]["passed"])
+        for clock in ("wall_ms", "model_ms", "tool_ms"):
+            broken = failed.copy()
+            del broken[clock]
+            with self.subTest(clock=clock), self.assertRaises(AssertionError):
+                read_rows(self.file([broken]))
+
     def test_reject_unpaired_and_inconsistent_runs(self):
         for data in [
             self.entries[:-1],
