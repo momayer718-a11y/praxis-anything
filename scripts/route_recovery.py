@@ -6,8 +6,8 @@ nor authorizes any model action. Enforce the grants again on every request.
 """
 
 
-def notice(receipt, *, suffix, size, remaining, allowed, specific=True):
-    """Offer a different authorized operation only after an actual hint miss."""
+def notice(receipt, *, suffix, size, remaining, allowed, specific=False):
+    """Report a missed hint. Only suggest an operation when explicitly enabled."""
     if (
         type(receipt) is not dict
         or receipt.get("complete") is not False

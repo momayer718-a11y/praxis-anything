@@ -96,6 +96,8 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
   the same automatic query and charge every native call to a two-read budget.
 - [Stronger planning prompts](docs/ROUTING_GUIDANCE.md) show where the gain
   shrinks and how requiring bare JSON can raise the cost per success.
+- [Recovering after a missed lookup](docs/ROUTING_AFTER_MISS.md) covers
+  540 further attempts, the extra cost per attempt and the large-file failures.
 - [Per-order results](docs/standalone-routing.json) include the two local
   models, file digests and task counts. [Check the totals offline](docs/ROUTING_CONTROLS.md#check-the-published-numbers).
 

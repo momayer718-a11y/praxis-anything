@@ -204,14 +204,17 @@ if cue:
 
 Pass a set or frozenset of authorized operations, for example
 `{"json"}` for typed queries or `{"json", "read"}` when the whole JSON
-file may also be shown. For TOML only `{"read"}` is supported. When
-`read` is permitted and the file fits the raw 4,096-byte limit, the
-message suggests trying a full read. The complete response can still
-exceed the output budget. Otherwise it suggests a JSON fields query when
-authorized. With `specific=False` it simply reports the miss and suggests
-changing the request. The helper returns text or `None`. It never starts
-a second operation. Enforce the menu, requested fields, remaining calls
-and evidence requirements independently of the model reply.
+file may also be shown. For TOML only `{"read"}` is supported. By default,
+the message reports the miss and asks for a different query. This recovered
+as many answers as the more specific advice on [24 new inputs](ROUTING_AFTER_MISS.md)
+and used fewer fresh tokens on both models.
+
+Set `specific=True` to suggest a full read when `read` is permitted and
+the file fits the raw 4,096-byte limit. The complete response can still
+exceed the output budget. Otherwise the helper suggests a JSON fields
+query when authorized. It returns text or `None` and never starts a second
+operation. Enforce the menu, requested fields, remaining calls and evidence
+requirements independently of the model reply.
 
 ### Optional follow-up for a position in an array
 

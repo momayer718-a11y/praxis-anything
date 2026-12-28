@@ -22,6 +22,13 @@ question. On the original 80 the same requirement reversed its gain.
 Both scoring rules and [aggregate checks](ROUTING_CONTROLS.md#check-the-published-numbers)
 are available for all 7,792 attempts across 212 questions.
 
+A [follow-up on initial misses](ROUTING_AFTER_MISS.md) adds 540 attempts,
+reusing six questions and adding 24. Together these studies cover 8,332
+attempts on 236 questions. A short miss notice eliminated repeat hints
+on the new inputs at a higher fresh-token cost. More specific advice
+did not raise the pass count. Keep these selected misses separate from
+unconditional estimates of completion or cost.
+
 ## Standalone benchmark
 
 The packaged executable from `9435f7f` ran on public fixtures based on

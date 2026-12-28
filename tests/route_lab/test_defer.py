@@ -1,5 +1,7 @@
 """The notice describes an actual miss. It cannot spend or grant a call."""
 
+from copy import deepcopy
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -7,6 +9,7 @@ from unittest.mock import patch
 
 import controlled
 import defer_host
+import defer_summary
 import guidance
 from route_recovery import notice
 
@@ -38,8 +41,9 @@ class Recovery(unittest.TestCase):
 
     def test_notice_follows_host_permissions(self):
         def advise(**values):
-            return notice(MISS, **(self.options | values))
+            return notice(MISS, **(self.options | {"specific": True} | values))
 
+        self.assertEqual(notice(MISS, **self.options), advise(specific=False))
         self.assertIn('"read"', advise(size=4096))
         self.assertIn("fields", advise(size=4097))
         self.assertNotIn('"read"', advise(size=4097))
@@ -91,6 +95,44 @@ class Recovery(unittest.TestCase):
         work = [dict(block=1, kind=str(i)) for i in range(30)]
         for items in (work, work[:6], work[6:]):
             controlled.balanced(defer_host, items)
+
+
+class AfterMissResults(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[2] / "docs/deferred-routing.json"
+        cls.original = json.loads(path.read_text(encoding="utf-8"))
+
+    def test_all_attempts(self):
+        self.assertEqual(defer_summary.check(self.original), 540)
+
+    def test_missing_size_tier(self):
+        data = deepcopy(self.original)
+        del data["results"]["qwen3_4b"]["medium8"]
+        with self.assertRaises(AssertionError):
+            defer_summary.check(data)
+
+    def test_inconsistent_totals(self):
+        for field, value in (
+            ("passed", 25), ("wall_s", float("inf")), ("logical", 22222),
+            ("fresh", 11000), ("repeated_focus", 25), ("native_calls", 23),
+        ):
+            data = deepcopy(self.original)
+            group = data["results"]["qwen3_4b"]["new24"]
+            group["arms"]["prior"]["orders"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(AssertionError):
+                defer_summary.check(data)
+
+    def test_invalid_pairs(self):
+        for field, value in (
+            ("losses", -1), ("gains", 1), ("latency_drop", 0.0),
+            ("both_passed", 0), ("faster", 73), ("completion_pp", 0.0),
+        ):
+            data = deepcopy(self.original)
+            group = data["results"]["qwen3_4b"]["new24"]
+            group["comparisons"]["fixed_vs_prior"][field] = value
+            with self.subTest(field=field), self.assertRaises(AssertionError):
+                defer_summary.check(data)
 
 
 if __name__ == "__main__":
