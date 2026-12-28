@@ -21,6 +21,7 @@ import prompt_order
 import public_host
 import signature_host
 import window_host
+from bench import parse
 from engineering import episode
 from fixtures import compact
 from heldout import sha
@@ -181,7 +182,11 @@ def balanced(suite, work):
                     adjacent[key, previous, arm] += 1
                 positions[key, arm, j % n] += 1
                 within[arm, j % n] += 1
-            assert len(within) == n * n and set(within.values()) == {len(work) // n}
+            # The 18-task transfer set has four or five uses of each slot.
+            # For divisible sets this still requires exact equality.
+            lo = len(work) // n
+            hi = (len(work) + n - 1) // n
+            assert len(within) == n * n and set(within.values()) == {lo, hi}
         assert len(positions) == n * n * len(work) and set(positions.values()) == {1}
         if n == 4:
             assert len(adjacent) == n * (n - 1) * len(work)
@@ -300,14 +305,23 @@ def run(suite, binary, root, item, arm, order, mirror, model):
             extra_read=host.trace,
             original_grade=mixed_grade.grade(item, row),
         )
-        if suite in (position_host, window_host, public_host, counting_host):
+        if isinstance(host, position_host.Comparison):
             row["reads"] = host.operations
             assert len(host.operations) <= 2
     return row
 
 
-def replay(suite, binary, root, work, source):
+def replay(suite, binary, root, work, source, *, require_object=False):
     saved = read_rows(source)
+    decoder = saved[0].get("decoder")
+    assert decoder in (None, "json-object") and (not require_object or decoder)
+    assert all(row.get("decoder") == decoder for row in saved)
+    if decoder:
+        for row in saved:
+            assert all(
+                not turn["unwrapped"] and turn["object"] == (parse(turn["reply"]) is not None)
+                for turn in row["turns"]
+            )
     order, mirror = saved[0]["order"], saved[0]["mirror"]
     assert type(order) is int and 1 <= order <= len(suite.ARMS) and type(mirror) is bool
     for data, (item, arm) in zip(saved, suite.schedule(work, order, mirror), strict=True):
@@ -343,6 +357,11 @@ def main():
     ap.add_argument("--order", type=int, default=1)
     ap.add_argument("--mirror", action="store_true")
     ap.add_argument(
+        "--json-object",
+        action="store_true",
+        help="Constrain local Qwen output to one JSON object at each turn. No answer schema.",
+    )
+    ap.add_argument(
         "--guidance",
         choices=guidance.MODES,
         default="plain",
@@ -375,17 +394,19 @@ def main():
         preflight(suite, work, binary, opts.folder, root)
         if opts.replay:
             for source in opts.replay:
-                replay(suite, binary, root, work, source)
+                replay(suite, binary, root, work, source, require_object=opts.json_object)
         if not opts.model:
             return
         from prefix import PrefixModel
 
-        llm = PrefixModel(opts.model.resolve(strict=True))
+        llm = PrefixModel(opts.model.resolve(strict=True), json_object=opts.json_object)
         for n in (1, 220, 30):
             llm.run([{"role": "user", "content": "仅回复 OK。" + "历史值=8。" * n}], 16)
         with opts.out.open("x") as log:
             for item, arm in suite.schedule(work, opts.order, opts.mirror):
                 row = run(suite, binary, root, item, arm, opts.order, opts.mirror, RecordTurns(llm))
+                if opts.json_object:
+                    row["decoder"] = "json-object"
                 for a in row["actions"]:
                     ev = a.pop("result")
                     a["route"] = ev.get("route") or ev.get("reason") or ev.get("error")

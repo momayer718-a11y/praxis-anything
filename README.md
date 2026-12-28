@@ -104,11 +104,17 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
 - [Repository receipts](docs/ROUTING_REPOSITORY.md) test the same size
   and task policies on existing source files. Per-question measurements
   include failures and a separate check of an optional counting rule.
+- [Strict JSON on small models](docs/ROUTING_STRICT.md) tests an object
+  grammar, a prompt prefix and copying from verified source fields.
+- [GPT-6 Astra trials](docs/ROUTING_ASTRA.md) cover source inspection,
+  adjacent-commit reviews and questions that can share a context.
+- [Check the new trial ledger](docs/ROUTING_TRIALS.md) to reproduce
+  the paired costs and see individual regressions across 4,961 sessions.
 - [Per-order results](docs/standalone-routing.json) include the two local
   models, file digests and task counts. [Check the totals offline](docs/ROUTING_CONTROLS.md#check-the-published-numbers).
 
 Run `python3 -B tests/route_lab/check_results.py --overview` with Python
-3.11+ to check all 9,772 attempts in the six published reports and
+3.11+ to check the 9,772 attempts in the six earlier reports and
 compare the same tasks under different policies. No model or build is
 needed. The check verifies the arithmetic only.
 
@@ -121,6 +127,42 @@ On [24 different repository receipts](docs/ROUTING_REPOSITORY.md),
 the corresponding changes were 20 to 21 and 13 to 15 passes, with
 about 12.5% fewer tokens and 11% less total time. Requiring bare JSON
 changed the 1.5B result from two passes to one.
+
+With a [JSON grammar](docs/ROUTING_STRICT.md), strict 1.5B task passes on
+the same 24 questions rose from 1 to 14. A three-token input prefix raised
+them to 16, with all 24 replies in the required format. Eight still failed
+on content or evidence. On newer receipts that prefix lost some earlier
+successes.
+
+For [approved copying](docs/ROUTING_STRICT.md#keep-a-second-read-for-ambiguous-requests)
+on 18 additional receipts, a guarded reader changed strict passes from
+27/54 to 33/54 on 1.5B and kept 48/54 on 4B across three orders. It lost
+no previously passing attempts on either model. Against the general task
+reader it saved 20.22% and 18.77% of total tokens respectively.
+
+For GPT-6 Astra, grouping three
+[authorized receipt questions](docs/ROUTING_ASTRA.md#sharing-one-context-for-related-questions)
+kept 84/84 passes over two orders, used 41.55% fewer tokens and took
+61.80% less total time than serial, freshly launched single-question sessions.
+The first answer took longer on average. These figures apply to questions
+ready together and approved for the same context.
+
+For individual source questions, the [named function selector](docs/ROUTING_ASTRA.md#start-with-the-named-function)
+kept 24/24 passes on eight new questions over three orders with 62.55%
+fewer total tokens and 35.62% less time than letting the same model choose
+its reads. The broader 24-question comparison saved 8.48% of tokens and
+20.87% of time. These selectors are optional host-side experiments.
+
+The [last three GPT sets](docs/ROUTING_ASTRA.md#what-the-three-newest-sets-cost-together)
+cover 36 questions and 90 paired attempts. Both sides passed 90/90. Against
+model-directed source reads and individual size-based receipt reads, the
+automatic source and review strategies with task-based receipt reads saved
+28.41% of tokens and 14.85% of serial time. Grouping three ready receipts
+increased the savings to 32.03% and 33.48%. With complete files and
+individual task-based receipt reads as the baseline, the corresponding
+grouped savings were 22.02% and 21.82%. These totals add the observed
+costs of separate experiments. Check both comparisons offline with
+`python3 -B tests/route_lab/trial_workload.py`.
 
 This is not an OS sandbox. Run only commands you authorize as your local user;
 checking the working directory does not restrict filesystem access, and a

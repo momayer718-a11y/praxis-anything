@@ -49,3 +49,9 @@ python3 -B tests/route_lab/test_public_results.py
 python3 -B tests/route_lab/check_results.py --overview
 python3 -B tests/route_lab/check_results.py
 python3 -B tests/route_lab/test_results.py
+for suite in test_json_grammar test_copy test_source_route test_source_focus test_physical_lines test_versions test_astra_session test_packet test_trial_book; do
+  python3 -B "tests/route_lab/$suite.py"
+done
+python3 -B tests/route_lab/test_review_reader.py "$binary"
+python3 -B tests/route_lab/trial_book.py
+python3 -B tests/route_lab/trial_workload.py >/dev/null

@@ -9,7 +9,9 @@ from pathlib import Path
 
 
 def read_rows(source):
-    rows = [json.loads(line) for line in Path(source).read_text().splitlines()]
+    # Non-ASCII line separators can occur inside a valid JSON string.
+    with Path(source).open(encoding="utf-8") as stream:
+        rows = [json.loads(line) for line in stream]
     assert rows
     # Legacy logs from LocalModel did not measure prefix reuse. Never
     # silently treat missing accounting on one arm or turn as a cold cache.

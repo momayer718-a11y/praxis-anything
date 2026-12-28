@@ -484,6 +484,38 @@ These experiments do not install new client tools. The [controls](ROUTING_CONTRO
 include an equal-access comparison, a size-only policy and examples where
 incomplete coverage or a wrong selection can hurt.
 
+## Optional source and report adapters
+
+For a question about code, a host can select original lines from an already
+authorized snapshot using [route_source.py](../scripts/route_source.py).
+Use `--policy symbol` for a named function, `--policy adaptive` for narrower
+sections or the default `task` policy for the broader read. The input is a
+JSON object with a `goal` and a `files` mapping from labels to text. The script
+reads stdin and returns evidence on stdout. Keep the full inputs available
+for a follow-up read when a first view omits part of the answer.
+
+Use `--policy auto` for mixed workloads. It prefers explicit functions for
+one file and preserves all files in a multi-file request of at most 32 KiB.
+Above that combined size it uses the broader selector. Only supply text
+that may appear in full in the model context. The [source study](ROUTING_ASTRA.md)
+documents the limits of this rule.
+
+For a review of two complete authorized versions, [route_versions.py](../scripts/route_versions.py)
+can remove duplicate lines shared across them while preserving the exact
+content of both files. The adapter verifies reconstruction before returning
+a complete unified diff and falls back to both full texts if needed.
+
+For independent receipt questions approved for one conversation, the
+[report adapter](../scripts/route_packet.py) can prepare a prompt, tool
+description and separate request budgets. The host still binds each ID to
+its input and checks permissions. For approved copying, [route_copy.py](../scripts/route_copy.py)
+can limit options to visible source values. Its `guarded` function preserves
+the general reader for multi-field requests over a partial window. A correct value alone may be
+ambiguous if two fields contain the same number.
+
+[Examples and GPT measurements](ROUTING_ASTRA.md#try-the-adapters) ·
+[Strict local JSON](ROUTING_STRICT.md) · [Check the ledger](ROUTING_TRIALS.md)
+
 ## Host behavior
 
 - Exit 0 carries `complete: true`. Completion is scoped to the requested
