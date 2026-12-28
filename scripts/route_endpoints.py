@@ -405,12 +405,19 @@ SUBJECTS = {
 # has an ordinary English meaning, so require adjacent Chinese context.
 ARRAY_NAME = re.compile(r"(?<![A-Za-z0-9_])(?ai:symbols|headings|lines|runs)(?![A-Za-z0-9_])")
 CHINESE_CONTEXT = re.compile(r"[\u3400-\u9fff、，]")
+SOURCE_LINES = re.compile(r"(?ai:\bsource\s+lines)\Z")
+REPLY_CLAUSE = re.compile(r"\s*(?:，\s*)?(?:请\s*)?(?:仅|只)?(?:返回|输出|用|按)")
 
 
 def named_arrays(subject):
     for match in ARRAY_NAME.finditer(subject):
         name = match[0].lower()
         if name == "lines":
+            # Output instructions can follow an English request without a full stop.
+            if SOURCE_LINES.search(subject, 0, match.end()) and REPLY_CLAUSE.match(
+                subject, match.end()
+            ):
+                continue
             before = subject[: match.start()].rstrip()[-1:]
             after = subject[match.end() :].lstrip()[:1]
             if not CHINESE_CONTEXT.search(before + after):

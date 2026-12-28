@@ -272,6 +272,7 @@ class TestEndpoints(unittest.TestCase):
             "请读取lines跟symbols中的第三项",
             "请读取headings以及symbols中的第三项",
             "取symbols、lines、symbols 的第三项",
+            "取 source lines 数组里的第三项",
         ):
             self.assertIsNone(tool.receipt_array(doc, len(raw), question))
         for question in (
@@ -279,6 +280,8 @@ class TestEndpoints(unittest.TestCase):
             "取my_headings中的第三项",
             '取第三项仅返回 JSON {"headings":"string"}',
             "Which lines contain the third symbol?",
+            'List the first and last symbols with their source lines，请返回 JSON {"n":整数}',
+            'Show the last symbol and its SOURCE LINES 仅输出 {"line":整数}',
         ):
             self.assertEqual(tool.receipt_array(doc, len(raw), question), "symbols")
 
