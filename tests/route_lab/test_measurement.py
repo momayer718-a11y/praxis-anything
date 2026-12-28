@@ -168,7 +168,13 @@ class Measurement(unittest.TestCase):
         first = [dict(r, suite="study", order=1, mirror=False) for r in self.entries]
         second = [dict(r, order=2) for r in first[::-1]]
         a = self.file(first)
-        self.assertEqual(combine([a, self.file(second, "b")])["repetitions"], 2)
+        paired = combine([a, self.file(second, "b")])
+        self.assertEqual(paired["repetitions"], 2)
+        time = paired["vs"]["manual"]["timing_sensitivity"]
+        self.assertEqual(time["candidate_first_saved_pct"], 10)
+        self.assertEqual(time["candidate_second_saved_pct"], 10)
+        self.assertEqual(time["median_question_saved_pct"], -4.17)
+        self.assertIsNone(time["remaining_time_saved_pct"])
         for bad in (
             first,
             second[::-1],
@@ -179,6 +185,23 @@ class Measurement(unittest.TestCase):
         ):
             with self.assertRaises(AssertionError):
                 combine([a, self.file(bad, "b")])
+
+    def test_timing_diagnostics_keep_both_sides_and_failures(self):
+        first = []
+        for i in range(20):
+            first.append(dict(row(str(i), "manual", False, 10, 5), order=1, mirror=False))
+            first.append(dict(row(str(i), "auto", True, 5, 5), order=1, mirror=False))
+        second = [dict(r, order=2) for r in reversed(first)]
+        second[0].update(wall_ms=205, model_ms=204)
+        result = combine([self.file(first), self.file(second, "second")])["vs"]["manual"]
+        self.assertEqual(result["all"]["latency_drop"], 0)
+        self.assertEqual(result["timing_sensitivity"], {
+            "median_question_saved_pct": 50,
+            "slow_questions_omitted": 1,
+            "remaining_time_saved_pct": 50,
+            "candidate_first_saved_pct": -50,
+            "candidate_second_saved_pct": 50,
+        })
 
     def test_median_is_taken_before_weighting_files(self):
         groups = []

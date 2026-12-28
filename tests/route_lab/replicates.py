@@ -96,6 +96,48 @@ def content_sensitivity(maps, keys, arm, target):
     )
 
 
+def timing_sensitivity(maps, keys, arm, target):
+    """Secondary timing diagnostics. Always keep failures and complete pairs."""
+    totals = []
+    first, second = [], []
+    two_way = len(maps) == 2 and "order" in next(iter(maps[0].values()))
+    for key in keys:
+        times = []
+        for rows in maps:
+            x = rows[key + (arm,)]["wall_ms"]
+            y = rows[key + (target,)]["wall_ms"]
+            times.append((x, y))
+        totals.append((max(max(pair) for pair in times), key, sum(x for x, _ in times),
+                       sum(y for _, y in times)))
+    if two_way:
+        for rows in maps:
+            entries = list(rows.values())
+            for a, b in zip(entries[::2], entries[1::2], strict=True):
+                if a["arm"] == target:
+                    first.append((b["wall_ms"], a["wall_ms"]))
+                else:
+                    second.append((a["wall_ms"], b["wall_ms"]))
+        assert len(first) == len(second) == len(keys)
+
+    def saving(pairs):
+        before = sum(x for x, _ in pairs)
+        return round(100 * (1 - sum(y for _, y in pairs) / before), 2) if before else None
+
+    # One ratio per question, with equal weight regardless of its duration.
+    pct = [100 * (1 - y / x) for _, _, x, y in totals if x > 0]
+    # Remove at most 5% of questions in a separate diagnostic. Rank by
+    # the slowest *individual* attempt on either path in any rotation.
+    remove = len(keys) // 20
+    kept = sorted(totals, key=lambda t: (-t[0], repr(t[1])))[remove:]
+    return dict(
+        median_question_saved_pct=round(statistics.median(pct), 2) if len(pct) == len(keys) else None,
+        slow_questions_omitted=remove,
+        remaining_time_saved_pct=saving([(x, y) for _, _, x, y in kept]) if remove else None,
+        candidate_first_saved_pct=saving(first),
+        candidate_second_saved_pct=saving(second),
+    )
+
+
 def combine(inputs, target="auto"):
     groups = [read_rows(p) for p in inputs]
     assert groups
@@ -148,6 +190,7 @@ def combine(inputs, target="auto"):
             both_pass=both,
             by_block={s: contrast(v) for s, v in strata.items()},
             content_sensitivity=content_sensitivity(maps, keys, arm, target),
+            timing_sensitivity=timing_sensitivity(maps, keys, arm, target),
             faster_median=sum(y < x for x, y in median),
             median_wall_drop=round(
                 100 * (1 - sum(y for _, y in median) / sum(x for x, _ in median)), 2
