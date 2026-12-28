@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import confirmation
+import defer_host
 import fair_host
 import guidance
 import mixed_grade
@@ -38,6 +39,29 @@ def inputs(suite):
 
 def workload(suite, folder):
     suite = getattr(suite, "original", suite)
+    if suite is defer_host:
+        import defer_inputs
+
+        original = workload(fair_host, folder)
+        previous = {
+            (1, "cargo-package"), (1, "compact-test-release"), (2, "declaration"),
+            (4, "license-name"), (4, "package-title"), (4, "diff-final"),
+        }
+        regressions = [x for x in original if (x["block"], x["kind"]) in previous]
+        assert len(regressions) == len(previous)
+        fresh = list(defer_inputs.tasks())
+        assert len(fresh) == len({x["kind"] for x in fresh}) == 24
+        assert Counter(x["block"] for x in fresh) == {5: 8, 6: 8, 7: 8}
+        assert len({x["sha256"] for x in fresh}) == 24
+        assert not {x["sha256"] for x in fresh}.intersection(x["sha256"] for x in original)
+        for x in fresh:
+            content = x["raw"].encode("utf-8")
+            assert sha(content) == x["sha256"]
+            assert x["block"] == 5 + (len(content) > 512) + (len(content) > 4096)
+            assert x["kind"].startswith("defer-") and x["ext"] == "json"
+            expected = [lookup(json.loads(x["raw"]), p) for p in x["proof"]]
+            assert fingerprint(expected) == fingerprint(list(x["expected"].values()))
+        return regressions + fresh
     if getattr(suite, "independent", False):
         import guidance_inputs
 
@@ -159,10 +183,23 @@ def preflight(suite, work, binary, folder, root):
         ev = auto.invoke(binary, path, "--hint", goal)
         initial[ev.get("route") or ev.get("reason") or ev.get("error")] += 1
         if equal_native:
-            manual = hosts["manual"]
-            other = manual.invoke(binary, path, "--query", compact({"op": "focus"}))
-            assert fingerprint(other) == fingerprint(ev)
-            assert auto.meter.calls == manual.meter.calls and 1 <= len(auto.meter.calls) <= 2
+            if suite is defer_host:
+                assert ev == {"complete": False, "reason": "needs_query"}
+                assert len(auto.meter.calls) == 1
+                for label in ("prior", "fixed"):
+                    assert hosts[label].invoke(binary, path, "--hint", goal) == ev
+                    assert hosts[label].meter.calls == auto.meter.calls
+                planning = []
+                for host in hosts.values():
+                    messages = []
+                    host.start(messages, False, path)
+                    planning.append(fingerprint(messages))
+                assert len(set(planning)) == 3
+            else:
+                manual = hosts["manual"]
+                other = manual.invoke(binary, path, "--query", compact({"op": "focus"}))
+                assert fingerprint(other) == fingerprint(ev)
+                assert auto.meter.calls == manual.meter.calls and 1 <= len(auto.meter.calls) <= 2
         else:
             sel = auto.selection
             if ev.get("complete") is True:
@@ -234,6 +271,7 @@ def replay(suite, binary, root, work, source):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     suites = {
+        "defer": defer_host,
         "fair": fair_host,
         "independent": fair_host,
         "mixed": mixed_host,
