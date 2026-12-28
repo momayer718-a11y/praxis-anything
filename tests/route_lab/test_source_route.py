@@ -226,6 +226,15 @@ class SourceRouteTests(unittest.TestCase):
         self.assertIn("Count 10.", got)
         self.assertNotIn("Install", got)
 
+    def test_inline_backticks_do_not_hide_the_next_heading(self):
+        for delimiter in ("```", "````"):
+            section = f"# Target\n{delimiter}alpha{delimiter}\n\n{delimiter}beta{delimiter}  \n"
+            text = section + "# Peer\n" + "filler text\n" * 90
+            result = prepare({"goal": "Read 'Target'", "files": {"a.md": text}})
+            self.assertEqual(result["ranges"]["a.md"], [(1, 4)])
+            self.assertIn(section, result["view"])
+            self.assertNotIn("# Peer", result["view"])
+
     def test_second_hop_constant(self):
         src = (
             "SIZE = 7\n"

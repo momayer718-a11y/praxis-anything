@@ -403,7 +403,10 @@ SUBJECTS = {
 
 # Match whole ASCII identifiers even next to Chinese text. "lines" also
 # has an ordinary English meaning, so require adjacent Chinese context.
-ARRAY_NAME = re.compile(r"(?<![A-Za-z0-9_])(?ai:symbols|headings|lines|runs)(?![A-Za-z0-9_])")
+ARRAY_LABEL = r"(?ai:symbols|headings|lines|runs)"
+ARRAY_NAME = re.compile(rf"(?<![A-Za-z0-9_]){ARRAY_LABEL}(?![A-Za-z0-9_])")
+# An initial "lines" can be separated from its Chinese cue by another array name.
+ARRAY_LIST_TAIL = re.compile(rf"(?:\s*,\s*{ARRAY_LABEL})+\s*[\u3400-\u9fff、，]")
 CHINESE_CONTEXT = re.compile(r"[\u3400-\u9fff、，]")
 SOURCE_LINES = re.compile(r"(?ai:\bsource\s+lines)\Z")
 REPLY_CLAUSE = re.compile(r"\s*(?:，\s*)?(?:请\s*)?(?:仅|只)?(?:返回|输出|用|按)")
@@ -423,7 +426,9 @@ def named_arrays(subject):
             # A quoted key can sit between a Chinese verb and the requested index.
             if before[-1:] + after[:1] in ('""', "“”", "''", "‘’", "``"):
                 before, after = before[:-1], after[1:]
-            if not CHINESE_CONTEXT.search(before.rstrip()[-1:] + after.lstrip()[:1]):
+            adjacent = CHINESE_CONTEXT.search(before.rstrip()[-1:] + after.lstrip()[:1])
+            leading_list = not before.strip() and ARRAY_LIST_TAIL.match(after)
+            if not (adjacent or leading_list):
                 continue
         yield name
 
