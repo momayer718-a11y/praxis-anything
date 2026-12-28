@@ -1,0 +1,9 @@
+{
+  "name": "balance",
+  "revision": "a102b9bbbdc461db6d6d6a50ed3846caffdd91b2",
+  "fixed": "a8baa96a19b7bb58329f931492867830a43778f5",
+  "issue": "An experiment can balance every arm's position and still expose the same arm to the same predecessor too often. Extend controlled.balanced(suite, work) to catch this before a run. Preserve all existing validation and its AssertionError convention. For each mirror direction separately, consider neighbors only within the same question in a single order. An arm must never immediately follow itself. For four arms, each question (block, kind) must see each of the twelve directed pairs of different arms exactly once across the four orders. Pooled balance across questions is insufficient. The exhaustive pair requirement is specific to four arms. Keep other valid schedules working without changing any schedule generator or the evaluator.",
+  "targets": ["tests/route_lab/controlled.py"],
+  "regressions": ["tests/route_lab/test_prompt_order.py"],
+  "category": "experimental-design"
+}

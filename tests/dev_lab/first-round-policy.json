@@ -1,0 +1,10 @@
+{
+  "by_feature": {
+    "discover": "discover",
+    "linked": "discover",
+    "long_python": "prefetch",
+    "rust": "discover",
+    "short_python": "discover"
+  },
+  "fit_digest": "9ff7f540cb9a8bbaa603842e27c7630dbdae19d7330ae96dcee7d7bbafe7cee6"
+}

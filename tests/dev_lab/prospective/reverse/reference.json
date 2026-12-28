@@ -1,0 +1,12 @@
+[
+  {
+    "path": "scripts/route_receipt.py",
+    "old": "nonempty|non-empty|sorted|reverse|not|penultimate|second to last|level",
+    "new": "nonempty|non-empty|sorted|reverse|not|penultimate|second to last|from\\s+the\\s+end|level"
+  },
+  {
+    "path": "scripts/route_candidates.py",
+    "old": "penultimate|reverse|matches|matching|filter|where|sorted|count|sum",
+    "new": "penultimate|reverse|from\\s+the\\s+end|matches|matching|filter|where|sorted|count|sum"
+  }
+]

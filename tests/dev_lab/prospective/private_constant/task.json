@@ -1,0 +1,12 @@
+{
+  "name": "private_constant",
+  "revision": "2b227588aee45b913fd52a53a8610ac9f5e2e2cc",
+  "issue": "The symbol and auto policies omit the definition that explains a named function's return value when a private constant such as _DEFAULT is referenced. In route_symbols.symbol, preserve the existing local-constant behavior when an uppercase-leading name has one or more leading underscores. Keep existing direct calls, ordinary uppercase constants, declaration and size limits, explicit line selection and physical ranges. Do not pull in a private lowercase variable just because its name appears in a function or confuse part of a longer identifier with the requested dependency.",
+  "targets": [
+    "scripts/route_symbols.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_source_focus.py"
+  ],
+  "category": "Private source constants"
+}

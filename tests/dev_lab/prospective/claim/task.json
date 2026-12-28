@@ -1,0 +1,13 @@
+{
+  "name": "claim",
+  "revision": "2b227588aee45b913fd52a53a8610ac9f5e2e2cc",
+  "issue": "route_claims.conflicts drops an available scalar when the projected field is the JSON root. For instance, the CLI returns {\"complete\":true,\"fields\":{\"\":\"007\"},\"route\":\"project\"} for a document containing just \"007\". Binding \"id\" to \"\" and supplying \"7\" currently reports no usable proof. Check the root exactly like other projected scalar pointers. Keep type-sensitive comparison, reporting order, terminal errors, complete counts and the existing abstention rules for unavailable or non-scalar proof. Do not treat arbitrary bare field names as evidence.",
+  "targets": [
+    "scripts/route_claims.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_packet.py",
+    "tests/route_lab/test_mixed_grade.py"
+  ],
+  "category": "Root scalar proof"
+}

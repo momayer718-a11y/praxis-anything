@@ -1,0 +1,9 @@
+{
+  "name": "meter",
+  "revision": "a102b9bbbdc461db6d6d6a50ed3846caffdd91b2",
+  "fixed": "a8baa96a19b7bb58329f931492867830a43778f5",
+  "issue": "Paired reports sometimes treat missing cache measurements as zero reuse and accept impossible counts. Tighten summary.read_rows and replicates.combine, using AssertionError for invalid measurements. A nonempty run must consistently record both reused and prefilled on every turn of every row, or omit both throughout as legacy data. Reject an empty list of runs and mixtures of tracked and legacy files in either order, even when tracked reuse is zero. For tracked turns, reused and prefilled are integers, reused is nonnegative, prefilled is positive and their sum equals the turn input. Reuse starts at zero for each row and cannot exceed the immediately preceding turn's input plus output. Turn input and output are positive integers. Booleans must not count as numbers. Require passed and any supplied proof, correct or strict_passed flags to be booleans. Require wall_ms, model_ms and tool_ms to be finite, nonnegative numbers with wall_ms strictly positive. Preserve existing consistency checks and the computed tokens, cached and fresh counts, including zero cached for legacy logs. Keep valid failed attempts in reports. No new output fields or scheduling changes are required.",
+  "targets": ["tests/route_lab/summary.py", "tests/route_lab/replicates.py"],
+  "regressions": ["tests/route_lab/test_measurement.py"],
+  "category": "measurement-accounting"
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_source.py",
+    "old": "                if mark and (not fence or mark[1].startswith(fence)):\n",
+    "new": "                if mark and (\n                    not fence\n                    or (mark[1].startswith(fence) and not row[mark.end():].strip(\" \\t\"))\n                ):\n"
+  }
+]

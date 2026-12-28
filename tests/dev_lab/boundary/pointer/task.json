@@ -1,0 +1,14 @@
+{
+  "name": "pointer",
+  "revision": "8f65e11586219bd00635d57d41c1382a19286313",
+  "project_fix": "6ec52c10549a3ad8d32b24a46668ba3afbd38df0",
+  "issue": "route_focus.position and route_focus.select_pointer currently treat \"Read the third entry from the end.\" as a forward position, which can make an unrelated array item look authoritative. Defer reverse requests containing the English phrase \"from the end\" by returning None. Support case and whitespace variations, punctuation including a double dash, and keep \"from the end-of-list\" ambiguous. Preserve ordinary forward positions, including requests about hyphenated fields such as end-date and existing Chinese ordinals. Keep the current access and array scope checks. Do not implement reverse indexing or change other selectors.",
+  "targets": [
+    "scripts/route_focus.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_receipt.py",
+    "tests/route_lab/test_position.py"
+  ],
+  "category": "Reverse pointer fallback"
+}

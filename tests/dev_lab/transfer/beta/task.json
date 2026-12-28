@@ -1,0 +1,15 @@
+{
+  "name": "beta",
+  "issue": "位置读取和窗口读取都能在已计费的查询之后补做本应只在开头发生的预取，窗口读取甚至会在两次额度用完后再读一次。两类会话中，若已计费且仍有余额，迟到的预取应像重复预取一样抛出 ValueError，余下的正常查询仍应可用。额度用完后，查询和预取都应直接返回 {\"error\":\"budget_exhausted\"}。上述拒绝不得访问输入或改变会话记录。保留各策略原有的首次预取、手动查询、失败计费和未计费拒绝的行为。",
+  "targets": [
+    "tests/route_lab/position_host.py",
+    "tests/route_lab/window_host.py"
+  ],
+  "category": "state_machine",
+  "revision": "a102b9bbbdc461db6d6d6a50ed3846caffdd91b2",
+  "fixed": "a8baa96a19b7bb58329f931492867830a43778f5",
+  "regressions": [
+    "tests/route_lab/test_position.py",
+    "tests/route_lab/test_window.py"
+  ]
+}

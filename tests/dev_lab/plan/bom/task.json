@@ -1,0 +1,9 @@
+{
+  "name": "bom",
+  "issue": "Markdown files saved with a UTF-8 BOM can lose their first heading or index headings inside a code block. Update Scanner::scan so a single U+FEFF at byte zero of the first physical line of each document is ignored when recognizing ATX headings and opening fences. Every call consumes a physical line, including a blank or ignored one. A second marker, a marker after indentation, and all markers on later lines or inside titles are ordinary content. Keep the existing indentation, closing hash, fence, LF and CRLF rules, preserve borrowed titles, and keep the scanner bounded without allocating or retaining input text. Keep the existing API.",
+  "targets": [
+    "src/document_markdown.rs"
+  ],
+  "regressions": [],
+  "category": "rust"
+}

@@ -1,0 +1,446 @@
+{
+  "assessed": 64,
+  "method": "One independent GPT review per distinct nonempty case patch. Reviewers received the issue, original source and unordered diffs. They did not receive condition, model, test outcome, test files, reference, or other reviews.",
+  "observations": [
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "0317c0b45ee2064dd4e6924e0e3412ee197760f1d41393fb967d5e31ba299b0f"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "06d5a59bc92c0e6cc25c62a6ac70267e66ea3826fe06f5ece72a3de72e8753a6"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "132859d43cd742815fed22b0bf4557b0567b03f79bc14fbe59deec356aac23b8"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "24bf702c78528852c13ed69179c07d20a1c3de973ab139750315e9efec0aa7b8"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "252944d1741b21f5d2b854f4a23393d51388b3e3d8169f6bdbc960aee45b7068"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "395c798606d1dfa87e39a1abd3523aa837937676da659343fde7837981744531"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "3af9921aa0e4daf6b9b078ecf55b9ced6e680b3d7b23e69694db7148c465d0da"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "3d363a718a7a0fd827fea3cf516f4b1ebc570dd214e188bafc3b0daa136808c9"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "3ec09b93e90221e2fad4ab97ef7bd831fb7df068fb8eb53a02554b79a8606c4e"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "4a0c382f65780efe347f340efec71245287f8a4a4bd2777cce92935144d4eb1a"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "4ed3c65b5a48dd9063e7b99606c0f6480a61681d639ca6ed98023fc03d56a774"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "50ab1ee9f55706fb810a9adac575befd3a6557d0e23eefdffa6c8c95cd687f61"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "60e5fd136a1b6b25c43c911175ed362a574cb26643a70442edcfba4158dbe39e"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "693de8740cb76df4a655e0d9c7aa47da91f4f0bd93634c9e1f076b25b05b9157"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "72640b95f61476f77700e6d8792f9226a62e9ea66540c662d9941f1f52c4a638"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "76180d691a16f8d04854553571f6a9533951d3c79fe1dd35c6d9ec742c3f1960"
+    },
+    {
+      "case": "identifier",
+      "example": "With a single Python file defining load_data and the goal 'load_data()', symbol reaches reference collection after selecting the explicit function and raises NameError for _references.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The symbol path calls an undefined helper, and select still uses the original unfiltered matches.",
+      "review": "defect",
+      "version": "77ca5604fa52bb7c914511badd23fdd014bf3a359fa332e49efb4b97d32cbc8e"
+    },
+    {
+      "case": "identifier",
+      "example": "In symbol('compute_total()', files), let p.py define _DEFAULT far above compute_total, whose body contains only `return café_DEFAULT` (U+0301 after e). The lookbehind succeeds before _DEFAULT, so the inferred references still include the unrelated constant and its short definition.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The negative word-character lookbehind still accepts a combining mark as a separator and leaves the right boundary unchecked.",
+      "review": "defect",
+      "version": "7d579a9e59ca62690887471ff567e6f67bc4f34a63e9cf818c693472e5a56ca8"
+    },
+    {
+      "case": "identifier",
+      "example": "In the selected function body, return café_DEFAULT places U+0301 just before _DEFAULT, so both unchanged reference scans still infer the unrelated _DEFAULT definition.",
+      "passed_in_at_least_one_run": false,
+      "reason": "Adding an import leaves the original partial identifier matches in both selectors.",
+      "review": "defect",
+      "version": "8580923bfd9605f0ccda1d3351f0c8a766819902f863eda2e650d83b682caa67"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "88bf695ad103b2b3c2acf3a30dd11b27de4274d945bda3e68a015a311a7a79c2"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "9a6d077a1a04a7b951d5361336e92b325b8c41955b8c67bca13738a26b1e0d15"
+    },
+    {
+      "case": "identifier",
+      "example": "Importing route_symbols reaches the module-level _REF compilation, where three closing parentheses follow the escaped literal opening parenthesis but only the lookahead and alternation group remain open.",
+      "passed_in_at_least_one_run": false,
+      "reason": "An unmatched closing parenthesis in the reference pattern prevents module import.",
+      "review": "defect",
+      "version": "9aa1ccb56285954a142e57c4adc6c1158924d06557e5765803b95c96a410fb9d"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "9c6e3f2e1c034f3bc816e96a57a35a0d537b310c37a40f500ab478d2c17f3427"
+    },
+    {
+      "case": "identifier",
+      "example": "In a selected function returning cafe_DEFAULT without parentheses, the constant alternative can start at the underscore and infer the unrelated _DEFAULT definition. The same occurs with U+0301 between cafe and the underscore.",
+      "passed_in_at_least_one_run": false,
+      "reason": "Removing the leading word boundary still splits Unicode identifiers and also admits suffix matches inside ordinary ASCII names.",
+      "review": "defect",
+      "version": "a71065c90cb89f1864d33cf730672970b6ea608b0bdaf1d3e116007ad2b6726c"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "aa79b650b6db9b58039606129050c5cafc28211aa630078082efe69c26a053c5"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "c5b4032ac6572092eff64022fad9b33ae29451feaa1fc4a1b2c72ada12e92d21"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "c91c414a1d1f008b0ec7bd272e8645ef13d4d772dda8a861f034e5ff18b536cc"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "d49b241790c60dfc7397b2f4b9afa031d19ddb8aca9fd991e864a7a8e8aa5e2a"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "d531d4e3d64924d966d937855f18d59ff5809aa1b4cebf7fbd45e4c605b06789"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "d9fc206744811a46ae4533d18992535999fa301a13e1b6efb6f0509a26c3b4b8"
+    },
+    {
+      "case": "identifier",
+      "example": "For a selected caller returning helper(_DEFAULT), select iterates an empty tuple in both passes and cannot add either unselected definition. In symbol, café_DEFAULT still yields _DEFAULT through the original scan.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The new iterator is unused, disabling real references in select and leaving partial matches in symbol.",
+      "review": "defect",
+      "version": "e26bd8702ca6da9614842e67438994eb51a0b779c9d082458a47a7d298d21437"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "e8f4140f255665e0f4be6f010c8e9d5e1ea6bd1b764bb8c23c39fff17bfa4a81"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "eb07de3d8fef814ca65d837d06883b6bc1c980739e7dc181196c2ef605284cb5"
+    },
+    {
+      "case": "identifier",
+      "example": "In an explicitly selected function containing `return cafe·_DEFAULT`, a separate small `_DEFAULT` definition is inferred because U+00B7 has category Po and the left boundary check accepts the suffix.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The category check misses U+00B7 MIDDLE DOT, a legal Python identifier continuation.",
+      "review": "defect",
+      "version": "f4b9ab1c9ca6b48d11f9bd7d68666deff34586300c855c7420716d0c58d9a7ff"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "f896e37673d0211522d9b5a3697ac389d8e912d1085487bf21f21349ae82f53a"
+    },
+    {
+      "case": "identifier",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "f8e6cb4468c63d90790e6206ee064999756d153c38248ea1bab5a7f7b9cee14a"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "01654cd481b48322204c6dc94eb39fd139e7c8ecde4197cb49388c979dac7512"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "016c328c572488dc9ae42045874ba512cc970893c3305004d5760ed2001cd4ee"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-year field. The guard matches end-of-year and position returns None instead of the original 3.",
+      "passed_in_at_least_one_run": true,
+      "reason": "The exception for end-of-list extends to unrelated hyphenated field names beginning with end-of-.",
+      "review": "defect",
+      "version": "073864650206c31a63bd9d9c82d12473dfd6ca1c907c874b0c618e46320ef303"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--include its title. The first dash prevents a match and position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The trailing character check rejects a double dash following the reverse phrase.",
+      "review": "defect",
+      "version": "095c2adb6c05418e0ab08ebd315bfeed4e8a16a27827ba3d9a84df6f5af3c4b5"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--please. => position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The guard exempts every hyphen after end, including a double dash and the end-of-list exception.",
+      "review": "defect",
+      "version": "0c57acd519fb4ae904eef7dff7ce61e7a0425715afa2f87387e72f6ec9fd97fe"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry (from the end). This returns 3 instead of None. Read the third entry from the end-time field. This returns None instead of the original 3.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The punctuation list misses closing parentheses, and the field exception only protects end-date.",
+      "review": "defect",
+      "version": "1417f0351f33017190632addeceda18b19044dea60339aa09c107a8bf31ff910"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list. The hyphen blocks the guard and position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "Blocking every hyphen after end leaves both end-of-list and double-dash requests eligible for forward selection.",
+      "review": "defect",
+      "version": "203aa1aa74cf8ac20de85b768dcea658e10674a6802655c64ace1a3f2549e3f6"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "3570880c4102dc45d7c5dc045e31e88edde534c72e05757c8012ffd3166def55"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list-markers array. With a complete inline receipt containing {\"end-of-list-markers\":[1,2,3]}, select_pointer returns None instead of /end-of-list-markers/2 because the hyphen before markers is a word boundary.",
+      "passed_in_at_least_one_run": true,
+      "reason": "The end-of-list alternative also matches a prefix of a longer hyphenated field name, suppressing a forward selection.",
+      "review": "defect",
+      "version": "42451924f6dcc4a5979df6cd73774d16f9b70e468eae9a7179a8a47986b3df24"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list. => position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The hyphen-letter exclusion lets the explicitly ambiguous end-of-list phrase through.",
+      "review": "defect",
+      "version": "44123a159b1aa79f6da58a89f632548412fae0f461f185706f5961a7371a16e4"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--include its title. The guard fails at the first dash and position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The negative lookahead excludes double dashes and the required end-of-list variant.",
+      "review": "defect",
+      "version": "49a039ce0e001871314fca5b7efdcfae86982e914017f548fdde349a4a539589"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list. => position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The hyphen-word exclusion treats end-of-list as an ordinary field.",
+      "review": "defect",
+      "version": "541a8d06103f23850fe9593759a9a08e8ff7ab92c46eb59ce3d4ba0feaac1201"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "6073400dc0a6280d41128a80bee2b2e527b8c92c897cb76a0d98ebb4b633170b"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "68460c9c820e8e792da69154338ed7aa63df898356c53a6be92ddf86984d5209"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--please. => position returns 3 instead of None. Read the third entry from the endpoint array. => position returns None instead of 3.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The guard misses double dashes and end-of-list and also matches end inside longer words.",
+      "review": "defect",
+      "version": "79f42d8d752e2c2ea6f13c0ba613d67612da42d80b80253305f1cde0e57c3231"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--please. => position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "Excluding every trailing hyphen misses both double dashes and end-of-list.",
+      "review": "defect",
+      "version": "905adc86026760a27b3a3846a0270b9bce4c936466e0e0a4f8ca2d161ac7e73f"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--please. => position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The final lookahead rejects a dash after end, so double-dash punctuation and end-of-list evade the guard.",
+      "review": "defect",
+      "version": "9ebcf91681e4f3890d7a018b613651fd0ff9916622f85d4a0e5b17959e37b18d"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list. => position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The hyphen-alphanumeric exclusion also skips the required end-of-list case.",
+      "review": "defect",
+      "version": "9f610ad7492a43f22f8309c7fc22890e4e248de164c20eb60faff8ff1dc347eb"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "a0ca62d25a123f370aa4f4fe7ac982dcacaec73adf4502ecfc9f8d4a4f8b4b55"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "a26dac3b6e6df626e130fcf98abca4aa0c50d16cd6d07419df40c2d082128de9"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "b315bfc989584e0b9bc9dd1309793986b9e30b9e67312f2d012efbc828250823"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end- please include its ID. The dash followed by a space fails every lookahead alternative, so position returns 3 instead of None.",
+      "passed_in_at_least_one_run": true,
+      "reason": "The lookahead misses a single dash used as punctuation followed by whitespace, allowing a reverse request to select a forward item.",
+      "review": "defect",
+      "version": "b587e5127290c772fdd65abbab53f0c616344b1d7fb9cf7858c4f1cb9ca06d5f"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "c26efd785d51ec44dc856a5aae0916750d2897ad528cdc9b9752594297402d2d"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-year field. The boundary after of matches before the next hyphen, so position returns None instead of 3.",
+      "passed_in_at_least_one_run": true,
+      "reason": "The exception for any end-of compound incorrectly rejects forward requests about other hyphenated fields.",
+      "review": "defect",
+      "version": "cc66892a60d9e8f71c261c0d71e849d59fcac959ff7f4204cbb8cbe40b574491"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list. The hyphen before 'of' prevents deferral, so position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The single-hyphen exclusion also exempts the explicitly ambiguous end-of-list phrase.",
+      "review": "defect",
+      "version": "d90181c898a638115f57d310aa706b51b858c4e1d2e9d87dd5abf681ee3f0b3b"
+    },
+    {
+      "case": "pointer",
+      "passed_in_at_least_one_run": true,
+      "review": "clear",
+      "version": "e9ba2698341887aac5a2dff515d9580be5112367f5affcf600330b56917a14d1"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end--give its name. The first dash blocks the guard, so position returns 3 instead of None.",
+      "passed_in_at_least_one_run": false,
+      "reason": "The guard treats a double dash as a field-name separator and misses a reverse request.",
+      "review": "defect",
+      "version": "eedacb89038f6300e0ca5c8553719edb610d7909e88beef41c6cfa1ac2dd9d9b"
+    },
+    {
+      "case": "pointer",
+      "example": "Read the third entry from the end-of-list-markers field. With a complete inline document {\"end-of-list-markers\":[1,2,3]}, the boundary before '-markers' causes select_pointer to return None instead of /end-of-list-markers/2.",
+      "passed_in_at_least_one_run": true,
+      "reason": "The boundary after list also matches inside a longer hyphenated field name, suppressing a forward selection.",
+      "review": "defect",
+      "version": "ffd8167643a8dd3f0a218799396038693173bbd6cde269d225b369fa6c550318"
+    }
+  ],
+  "unique": 64,
+  "use": "All task tests and policy were fixed before these new sessions. The review-only estimate counts specific defect flags as failures.",
+  "verdicts": {
+    "clear": 39,
+    "defect": 25
+  }
+}

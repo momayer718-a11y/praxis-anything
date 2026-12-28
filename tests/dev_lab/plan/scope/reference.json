@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_endpoints.py",
+    "old": "    # A counting clause can name the array even without spaces around it.\n    named = re.findall(r\"从\\s*(?:回执中\\s*)?(symbols|headings|lines|runs)\\s*(?:的\\s*)?第\", subject, re.I)",
+    "new": "    # Chinese prose need not separate array labels with spaces. Keep \"lines\"\n    # in an ordinary English question about source lines out of this check.\n    named = re.findall(\n        r\"(?<![A-Za-z0-9_])(symbols|headings|lines|runs)(?=\\s*(?:中|里|的|数组|列表|第))\",\n        subject,\n        re.I,\n    )"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "name": "alpha",
+  "issue": "In the default task policy, asking for a named Markdown section in a long source snapshot can return only the first few lines of a fenced example. I see this when the example contains a line starting with the fence characters followed by text, then a literal Markdown heading. The rest of the example and the real subsections disappear. Keep the requested section and its descendants up to the next real peer or higher-level heading. Preserve original text and line numbers, and keep ordinary sections and both backtick and tilde examples working.",
+  "targets": [
+    "scripts/route_source.py"
+  ],
+  "category": "markdown_section_selection",
+  "regressions": [
+    "tests/route_lab/test_physical_lines.py"
+  ]
+}

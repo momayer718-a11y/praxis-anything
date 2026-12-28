@@ -1,0 +1,7 @@
+[
+  {
+    "path": "src/outline.rs",
+    "old": "        identifier(rest).map(|name| Symbol {\n            line,\n            kind: kind.into(),\n            name,\n        })",
+    "new": "        let name = identifier(rest)?;\n        if lang == Language::Rust && kind == \"const\" && name == \"_\" {\n            return None;\n        }\n        Some(Symbol {\n            line,\n            kind: kind.into(),\n            name,\n        })"
+  }
+]

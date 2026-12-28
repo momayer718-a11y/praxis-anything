@@ -55,3 +55,12 @@ done
 python3 -B tests/route_lab/test_review_reader.py "$binary"
 python3 -B tests/route_lab/trial_book.py
 python3 -B tests/route_lab/trial_workload.py >/dev/null
+(
+  export PYTHONPATH="tests/dev_lab/lab:tests/route_lab"
+  python3 -B tests/dev_lab/lab/test_methods.py
+  python3 -B tests/dev_lab/lab/overview.py tests/dev_lab --quick --extended
+  python3 -B tests/dev_lab/lab/review.py tests/dev_lab
+  python3 -B tests/dev_lab/lab/prospective_report.py tests/dev_lab/prospective --quick
+  python3 -B tests/dev_lab/lab/boundary_report.py tests/dev_lab/boundary --quick
+  python3 -B tests/dev_lab/lab/paired_costs.py tests/dev_lab
+)

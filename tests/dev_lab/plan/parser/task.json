@@ -1,0 +1,9 @@
+{
+  "name": "parser",
+  "revision": "9435f7f829a995e09938c206b34640d4d2cacf4e",
+  "fixed": "a102b9bbbdc461db6d6d6a50ed3846caffdd91b2",
+  "issue": "A malformed reply can currently make the evaluation fail later during logging or dispatch. Make bench.parse(text) return None for unusable replies without interrupting the run. Keep the existing single JSON object and unique-key requirements at every object depth. Reject non-finite numbers, including overflow, and strings or keys that cannot be represented in UTF-8, even inside nested values. Valid Unicode escapes and ordinary finite JSON values must survive unchanged. A top-level member named op identifies a tool request regardless of its value. Only those requests have a 16,384-byte inclusive limit measured on the decoded object's compact JSON representation in UTF-8, without ASCII-escaping Unicode or adding whitespace. A nested op does not trigger the limit. Preserve the existing return type and do not change execution or scoring.",
+  "targets": ["tests/route_lab/bench.py"],
+  "regressions": ["tests/route_lab/test_measurement.py"],
+  "category": "json-validation"
+}

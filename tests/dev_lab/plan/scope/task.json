@@ -1,0 +1,14 @@
+{
+  "name": "scope",
+  "issue": "只有 symbols 的合法回执上，“请读取headings中的第三项”竟能返回 /symbols/2，给 headings 两侧加空格才会正确拒绝。请修复 route_endpoints.receipt_array 的范围判断，让序号预读也遵守它。中文问题中明确写出的 symbols、headings、runs、lines 数组名应当不区分大小写，即使前面紧贴中文，后接“中、里、的、数组、列表、第”等指示词或其间有空格，都应识别。凡指向不同数组或同时点名不一致数组的请求均应拒绝。保留同名、无明确数组名、原有中英文主题及起数用法。不要把其他 ASCII 标识符中的片段、回复模板里的键或英文中泛指源代码行的 lines 当作数组名。",
+  "targets": [
+    "scripts/route_endpoints.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_endpoints.py",
+    "tests/route_lab/test_counting.py",
+    "tests/route_lab/test_position.py",
+    "tests/route_lab/test_receipt.py"
+  ],
+  "category": "Bilingual receipt selection"
+}

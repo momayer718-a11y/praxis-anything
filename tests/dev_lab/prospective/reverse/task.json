@@ -1,0 +1,13 @@
+{
+  "name": "reverse",
+  "revision": "2b227588aee45b913fd52a53a8610ac9f5e2e2cc",
+  "issue": "Both route_receipt.select and route_candidates.select can accept requests like \"the second item from the end\" as ordinary forward lookups. This may label the wrong row as complete. Defer English \"from the end\" requests to the caller by returning None from both selectors, including case and allowed spacing variations, regardless of the specific ordinal. Preserve supported forward requests and endpoints. Do not change data access, add reverse indexing, or reject legitimate field names merely containing a fragment of that phrase.",
+  "targets": [
+    "scripts/route_receipt.py",
+    "scripts/route_candidates.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_receipt.py"
+  ],
+  "category": "Reverse ordinals"
+}

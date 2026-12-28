@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_focus.py",
+    "old": "    if \"\\x60\" in task or re.search(\n",
+    "new": "    if re.search(r\"\\bfrom\\s+the\\s+end(?:-of|(?!-\\w))\\b\", task, re.I):\n        return None\n    if \"\\x60\" in task or re.search(\n"
+  }
+]

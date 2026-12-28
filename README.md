@@ -108,6 +108,11 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
   grammar, a prompt prefix and copying from verified source fields.
 - [GPT-6 Astra trials](docs/ROUTING_ASTRA.md) cover source inspection,
   adjacent-commit reviews and questions that can share a context.
+- [GPT development trials](docs/DEVELOPMENT_TRIALS.md) compare first reads
+  on 11 Python and Rust bugs across nine models, then test the frozen rule
+  on three further defects and two follow-ups with explicit edge cases.
+  The [reproduction guide](tests/dev_lab/README.md) covers the selector,
+  individual patches, checks and costs through repair.
 - [Check the new trial ledger](docs/ROUTING_TRIALS.md) to reproduce
   the paired costs and see individual regressions across 4,961 sessions.
 - [Per-order results](docs/standalone-routing.json) include the two local

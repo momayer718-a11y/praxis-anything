@@ -1,0 +1,9 @@
+{
+  "name": "gamma",
+  "issue": "The Rust outline reports anonymous constants such as `const _: () = ();` as symbols named `_`. Files with several compile-time checks get duplicate entries, and a small output budget can be exhausted before any named item is reached. Anonymous constants should contribute no symbols and consume no symbol output budget. Preserve Rust names beginning with underscores, Python's valid `_` names, nesting rules, physical line numbers, and existing report semantics.",
+  "targets": [
+    "src/outline.rs"
+  ],
+  "category": "anonymous_constants",
+  "regressions": []
+}

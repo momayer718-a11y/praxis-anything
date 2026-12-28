@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_symbols.py",
+    "old": "_REF = re.compile(r\"\\b(?:[A-Z]\\w*|[a-z_]\\w*(?=\\s*\\())\")",
+    "new": "_REF = re.compile(r\"\\b(?:_*[A-Z]\\w*|[a-z_]\\w*(?=\\s*\\())\")"
+  }
+]

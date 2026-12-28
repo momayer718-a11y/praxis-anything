@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_focus.py",
+    "old": "        candidates = [k for k, v in doc.items() if isinstance(v, list) and len(v) >= n]\n        if len(candidates) != 1:",
+    "new": "        # A short array is still a possible target of the requested ordinal.\n        candidates = [k for k, v in doc.items() if isinstance(v, list)]\n        if len(candidates) != 1 or len(doc[candidates[0]]) < n:"
+  }
+]

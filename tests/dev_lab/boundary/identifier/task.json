@@ -1,0 +1,14 @@
+{
+  "name": "identifier",
+  "revision": "6ec52c10549a3ad8d32b24a46668ba3afbd38df0",
+  "fixed": "39c5795fd79716a736ecc49d8ccdc172a0aaa8e9",
+  "issue": "route_symbols.symbol and route_symbols.select can include an unrelated definition from part of a valid Unicode identifier. A Python variable named cafe followed by a combining acute accent and _DEFAULT is a single identifier, just like the form with precomposed é. A regular expression word boundary inside that name is not a reference to _DEFAULT. Check both sides of inferred references, including calls and constants. Cover other legal identifier continuation characters too. Keep true private constants, ordinary calls, physical line ranges and existing selection budgets. Do not change the source text or normalize the returned ranges.",
+  "targets": [
+    "scripts/route_symbols.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_source_focus.py",
+    "tests/route_lab/test_physical_lines.py"
+  ],
+  "category": "Unicode reference boundaries"
+}

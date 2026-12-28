@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_copy.py",
+    "old": "            typ = TYPES.get(member[2].strip('\"').lower())",
+    "new": "            placeholder = member[2]\n            if placeholder.startswith('\"'):\n                placeholder = json.loads(placeholder)\n            typ = TYPES.get(placeholder.lower())"
+  }
+]

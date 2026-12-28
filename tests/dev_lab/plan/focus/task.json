@@ -1,0 +1,11 @@
+{
+  "name": "focus",
+  "issue": "在 JSON 的序号追读中，询问 a 的第三项，内联回执却让工具读取了另一个更长的数组 b。请修复 route_focus 的 select_pointer 和 prefetch 行为。内联对象必须恰有一个顶层数组且序号在其范围内，才可发起第二次查询。短数组和空数组也计入顶层数组数量，嵌套数组不计入。存在多个顶层数组时，即使题目点名也要保留原始回执、无追读、无追读轨迹。保留单数组时的序号换算、指针转义、已有序号限制与 sample 路径的行为。",
+  "targets": [
+    "scripts/route_focus.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_position.py"
+  ],
+  "category": "JSON ordinal routing"
+}

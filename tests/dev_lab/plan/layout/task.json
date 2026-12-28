@@ -1,0 +1,11 @@
+{
+  "name": "layout",
+  "issue": "调用方用 json.dumps 生成回复模板时，默认的 Unicode 转义会让 route_copy.layout 丢失本来可以识别的类型。例如将 {'姓名': '字符串'} 序列化后接在“仅返回 JSON ”后面，默认序列化会返回 None，直接使用中文就能识别。请让合法 JSON 字符串形式的类型占位符按其实际内容匹配，包含中文、英文、大小写和混合转义。相同模板的转义写法必须产生一致的有序布局和抄录选项，继续支持已有的不带引号占位符。不要扩充类型集合，仍须拒绝无效转义、重复键、保留键、非类型值以及原有规则不支持的模板。保留原有显式抄录授权要求。",
+  "targets": [
+    "scripts/route_copy.py"
+  ],
+  "regressions": [
+    "tests/route_lab/test_copy.py"
+  ],
+  "category": "JSON template decoding"
+}

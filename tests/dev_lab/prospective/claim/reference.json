@@ -1,0 +1,7 @@
+[
+  {
+    "path": "scripts/route_claims.py",
+    "old": "        source = {p: v for p, v in receipt.get(\"fields\", {}).items() if p.startswith(\"/\")}",
+    "new": "        # The empty JSON Pointer selects the root, distinct from the key at \"/\".\n        source = {\n            p: v for p, v in receipt.get(\"fields\", {}).items() if p == \"\" or p.startswith(\"/\")\n        }"
+  }
+]

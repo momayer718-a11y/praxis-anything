@@ -1,0 +1,9 @@
+{
+  "name": "outline",
+  "issue": "The Rust source outline mislabels a top-level pub const unsafe fn as a constant named unsafe and loses declarations when modifiers are separated by tabs or extra spaces. Fix Lexer::symbol for single-line Rust declarations so supported visibility and function modifiers work with runs of spaces or tabs, including const fn, const unsafe fn and async unsafe fn. Recognize static mut declarations with the same spacing flexibility. Use the actual declared ASCII identifier, declaration kind and source line. Keep ordinary constants and statics intact, including names that start with a modifier or fn. Preserve restricted visibility, comment and string masking, and exclusion of nested Rust declarations. Masked comments between tokens act as whitespace. Keep the existing API and Python behavior. No new dependencies, full parser, multiline declaration support or extern ABI handling are needed.",
+  "targets": [
+    "src/outline.rs"
+  ],
+  "regressions": [],
+  "category": "rust"
+}

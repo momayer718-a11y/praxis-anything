@@ -1,0 +1,17 @@
+[
+  {
+    "path": "src/outline.rs",
+    "old": "            } else if let Some(rest) = s.strip_prefix(\"pub \") {\n                s = rest.trim_start();\n            }\n            loop {\n                let mut changed = false;\n                for prefix in [\"async \", \"unsafe \", \"default \"] {\n                    if let Some(rest) = s.strip_prefix(prefix) {\n                        s = rest.trim_start();\n                        changed = true;\n                        break;\n                    }\n                }\n                if !changed {\n                    break;\n                }\n            }\n            if let Some(rest) = s.strip_prefix(\"const fn \") {\n                s = rest;\n                return identifier(s).map(|name| Symbol {\n                    line,\n                    kind: \"fn\".into(),\n                    name,\n                });\n            }\n",
+    "new": "            } else if let Some(rest) = after_word(s, \"pub\") {\n                s = rest;\n            }\n            while let Some(rest) = [\"async\", \"unsafe\", \"default\"]\n                .iter()\n                .find_map(|modifier| after_word(s, modifier))\n            {\n                s = rest;\n            }\n            // A plain const declaration still needs its kind and original name.\n            if let Some(rest) = after_word(s, \"const\") {\n                let candidate = after_word(rest, \"unsafe\").unwrap_or(rest);\n                if after_word(candidate, \"fn\").is_some() {\n                    s = candidate;\n                }\n            }\n"
+  },
+  {
+    "path": "src/outline.rs",
+    "old": "            rest.strip_prefix(\"mut \").unwrap_or(rest)",
+    "new": "            after_word(rest, \"mut\").unwrap_or(rest)"
+  },
+  {
+    "path": "src/outline.rs",
+    "old": "fn identifier(s: &str) -> Option<String> {",
+    "new": "fn after_word<'a>(s: &'a str, word: &str) -> Option<&'a str> {\n    let tail = s.strip_prefix(word)?;\n    tail.starts_with(char::is_whitespace).then(|| tail.trim_start())\n}\n\nfn identifier(s: &str) -> Option<String> {"
+  }
+]

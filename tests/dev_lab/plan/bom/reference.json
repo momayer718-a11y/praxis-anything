@@ -1,0 +1,17 @@
+[
+  {
+    "path": "src/document_markdown.rs",
+    "old": "pub(crate) struct Scanner {\n    fence: Option<(u8, usize)>,",
+    "new": "pub(crate) struct Scanner {\n    started: bool,\n    fence: Option<(u8, usize)>,"
+  },
+  {
+    "path": "src/document_markdown.rs",
+    "old": "    /// Input is one physical line, optionally ending in LF or CRLF. State holds\n    /// only a fence delimiter and length; no input text is retained or allocated.",
+    "new": "    /// Input is one physical line, optionally ending in LF or CRLF. State tracks\n    /// file start and fence syntax; no input text is retained or allocated."
+  },
+  {
+    "path": "src/document_markdown.rs",
+    "old": "        let line = line.strip_suffix('\\n').unwrap_or(line);",
+    "new": "        let line = if self.started {\n            line\n        } else {\n            self.started = true;\n            line.strip_prefix('\\u{feff}').unwrap_or(line)\n        };\n        let line = line.strip_suffix('\\n').unwrap_or(line);"
+  }
+]
