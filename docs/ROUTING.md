@@ -181,6 +181,38 @@ Keep errors and coverage checks on the host. In particular, the example
 does not authorize executing arbitrary text or accepting an unsupported
 claim in the final answer.
 
+### After a deferred hint
+
+An unchanged `focus` request on a stable file can repeat the same
+unsuccessful native hint. Hosts offering this convenience operation can
+replace its example with a planning message from `scripts/route_recovery.py`.
+The helper accepts an exact native `needs_query` response for the initial
+hint. A terminal error, a permission denial or an exhausted budget must
+stay on its own error path. Call the helper only with the actual receipt
+of that hint and a file already approved by the host.
+
+~~~python
+from scripts.route_recovery import notice
+
+# The host has already approved a query menu for this JSON file.
+cue = notice(evidence, suffix=approved_file.suffix,
+             size=approved_file.stat().st_size, remaining=remaining_calls,
+             allowed=approved_operations)
+if cue:
+    messages.append({"role": "user", "content": cue})
+~~~
+
+Pass a set or frozenset of authorized operations, for example
+`{"json"}` for typed queries or `{"json", "read"}` when the whole JSON
+file may also be shown. For TOML only `{"read"}` is supported. When
+`read` is permitted and the file fits the raw 4,096-byte limit, the
+message suggests trying a full read. The complete response can still
+exceed the output budget. Otherwise it suggests a JSON fields query when
+authorized. With `specific=False` it simply reports the miss and suggests
+changing the request. The helper returns text or `None`. It never starts
+a second operation. Enforce the menu, requested fields, remaining calls
+and evidence requirements independently of the model reply.
+
 ### Optional follow-up for a position in an array
 
 A separate Python helper in the source tree can focus on one requested

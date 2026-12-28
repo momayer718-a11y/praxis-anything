@@ -12,6 +12,16 @@ passes on the two models and saved about 5.5% of fresh tokens. The
 larger savings against a model that must plan its own read include
 the effect of skipping a model turn.
 
+The [stronger planning comparison](ROUTING_GUIDANCE.md) changes the
+prompt while keeping both policies within two native calls. On 24
+additional file questions the 4B model improved from 17 to 21 passes,
+used 33.88% fewer fresh tokens and took 33.68% less time. The 1.5B
+model improved from 12 to 15, used 6.78% fewer fresh tokens and took
+17.41% less time. Requiring bare JSON reduced the latter gain to one
+question. On the original 80 the same requirement reversed its gain.
+Both scoring rules and [aggregate checks](ROUTING_CONTROLS.md#check-the-published-numbers)
+are available for all 7,792 attempts across 212 questions.
+
 ## Standalone benchmark
 
 The packaged executable from `9435f7f` ran on public fixtures based on

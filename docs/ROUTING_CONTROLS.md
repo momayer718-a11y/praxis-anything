@@ -7,6 +7,11 @@ local, four-bit MLX builds. Nothing here changes a client profile.
 
 ## What changes between comparisons
 
+See the [planning prompt results](ROUTING_GUIDANCE.md) for the two
+prompt variants and the separate 24-question check. The
+[initial equal-budget result](ROUTING_EVALUATION.md#equal-native-call-limits)
+helps explain why the planning example was tested.
+
 | Set | Questions | Initial policies | Orders per model | Maximum reads |
 |---|---:|---|---:|---|
 | fair | 80 | model plan, task prefetch | 2 | 2 |
@@ -189,6 +194,10 @@ to 9. Fresh use fell 20.60% and 20.18% on that subset. The other 26
 questions had identical prompts, replies and tokens within each model.
 Their total time still rose by 0.31% and 6.19%. Small differences in
 elapsed time can arise even when the observed model conversation matches.
+As a separate timing check, omit the single question with the slowest
+attempt on either path across all rotations. The remaining 35 questions
+saved 4.52% and 1.92% of time, respectively. The main totals include
+every attempt.
 
 The following breakdown uses 12 receipts per tier and the same size
 baseline throughout. Fresh tokens are per rotation. Seconds include
@@ -242,6 +251,38 @@ regressed. On 1.5B, four improved and seven regressed. Among the eight
 questions both layouts passed it took 10.31% longer. The placement
 effect depended on the model, task set and permitted response format.
 The default workflow keeps the request first.
+
+## Check the published numbers
+
+The [aggregate file](standalone-routing.json) records model revisions,
+input manifest digests, policy totals for every order and paired changes.
+From the repository root, run this with Python 3 using only its standard
+library.
+
+~~~sh
+python3 -B tests/route_lab/check_results.py --table
+python3 -B tests/route_lab/check_results.py --per-pass
+~~~
+
+The first command prints paired changes, including both pass rules. The
+second divides all observed costs by the number of successes on each path.
+An arm with zero successes shows `NA`. Strict scoring uses the same traces
+and costs. A client that stops immediately on a fenced reply would need a
+separate measurement.
+
+The check expects both models, every policy and all 15 comparisons. It
+recomputes batch totals and the main rates from the reported counts,
+checks that passes, gains and losses agree, and checks token accounting.
+It cannot re-grade responses or verify a stopwatch reading. For that
+level of inspection, repeat the experiment and keep the original traces.
+
+The `auto` column is the candidate for that study. `manual` means the
+model plans the first read. `full` starts with an attempted whole read,
+`fixed` supplies both ends, and `static` uses file size. In the endpoint
+and mixed comparisons `prior` uses the earlier sample and focus policy.
+In the position study it uses the conservative endpoint selector. In a
+placement study `prior` puts the request first and `auto` puts successful
+evidence first. Counts named `attempts` include all rotations.
 
 ## Run locally
 
@@ -300,6 +341,24 @@ measurements. Each replay file can be checked on its own. For a combined
 measurement pass one file per order to `replicates.py`. It checks suite,
 orientation, rotation numbers and the position of each policy for each
 question. Summarize the second model separately.
+
+Use `vs[baseline].all.latency_drop` for total elapsed savings across all
+attempts. The following secondary measures explain sensitivity to slow
+attempts and position effects. We added these diagnostics after seeing
+several slow attempts on the first 4B planning-example run.
+
+- `median_wall_drop` compares two sums of per-question median durations.
+  Two rotations give the same percentage as the total elapsed comparison.
+- `timing_sensitivity.median_question_saved_pct` sums the elapsed time
+  for each question across rotations, computes a percentage change for
+  each question, then takes the median of those percentages.
+- `remaining_time_saved_pct` omits one question per 20, rounding down.
+  Rank by the longest single attempt in either arm. Remove the entire
+  question on both paths across all rotations. With fewer than 20
+  questions this field is null.
+- `candidate_first_saved_pct` and `candidate_second_saved_pct` compare
+  the same two policies when prefetch runs first or second, respectively.
+  They are present as numbers for labeled two-policy rotations only.
 
 To run the paired placement comparison, pass `--prompt-order` to the
 driver for both inference and replay. Use a new log prefix and orders
