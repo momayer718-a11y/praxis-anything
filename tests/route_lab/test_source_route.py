@@ -226,6 +226,22 @@ class SourceRouteTests(unittest.TestCase):
         self.assertIn("Count 10.", got)
         self.assertNotIn("Install", got)
 
+    def test_markdown_control_data_after_fence_is_not_padding(self):
+        section = "# Target\n~~~txt\n~~~\x1c\n# Literal\nbody\n~~~\n## Child\nchild\n"
+        source = section + "# Next\n" + "padding\n" * 100
+        result = prepare({"goal": "Read 'Target'", "files": {"x.md": source}})
+        self.assertEqual(result["ranges"]["x.md"], [(1, 8)])
+        self.assertIn(section, result["view"])
+        self.assertNotIn("# Next", result["view"])
+
+    def test_section_keeps_legacy_nonbreaking_heading_separator(self):
+        section = "#\u00a0Target\n" + "body\n" * 19
+        source = section + "# Next\n" + "padding\n" * 100
+        result = prepare({"goal": "Read 'Target'", "files": {"x.md": source}})
+        self.assertEqual(result["ranges"]["x.md"], [(1, 20)])
+        self.assertIn(section, result["view"])
+        self.assertNotIn("# Next", result["view"])
+
     def test_inline_backticks_do_not_hide_the_next_heading(self):
         for delimiter in ("```", "````"):
             section = f"# Target\n{delimiter}alpha{delimiter}\n\n{delimiter}beta{delimiter}  \n"
