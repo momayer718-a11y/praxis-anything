@@ -1,17 +1,17 @@
 # Measuring task-based evidence selection
 
 Praxis can do the first bounded read when a task clearly specifies a field,
-a count or a literal. Ambiguous requests go back to the planner. Replacing
-a working query with model planning can be a loss. Compare with the host
-you actually use.
+a count or a literal. A host may also grant broader reads such as a short
+file or a sample. If neither works, the model plans the next request.
+Keep a working query when it already returns exactly what is needed.
 
 ## Standalone benchmark
 
-The standalone project uses public inputs pinned to commit
-`462cc70153482dd7ee61dd8d10b2525166189c6a`. Its test driver checks 80
-questions on 76 distinct input contents. The packaged binary has passed
-the model-free preflight. Inference results for this corpus must be
-calculated from standalone transcripts.
+The packaged executable from `9435f7f` ran on public fixtures based on
+`462cc70153482dd7ee61dd8d10b2525166189c6a`. The benchmark contains 80
+questions on 76 distinct inputs. Of the 80, 68 use JSON files and 24 use
+files over 4,096 bytes. The test is limited to answering questions about
+one file at a time.
 
 - 24 engineering questions use deterministic views of the manifest,
   dependency lockfile, Rust implementation and tests. Numbered source
@@ -32,10 +32,15 @@ calculated from standalone transcripts.
 | full | Try a whole read up to 4,096 bytes. If the complete envelope does not fit, ask the planner. |
 | auto | Try precise extraction and authorized short reads, bounded samples or a single ordinal lookup. Defer unsupported cases. |
 
-All arms use the same model, question, file, menu and limits. A size-aware
-planning message warns against an impossible whole read. A model can
-request at most two queries. No question identifier, answer key or reference
-pointer is passed to the host. Only the task and authorized input are visible.
+The three policies see the same task and authorized file and use the same
+model. A size-aware planning message warns against an impossible whole read.
+Each model can request two queries. The automatic policy can also sample a
+receipt and locate a particular row before inference. Initial reads are extra.
+This comparison measures the whole workflow. The [equal-budget control](ROUTING_CONTROLS.md)
+gives the planner access to the same selection operation and counts initial
+and failed calls towards two native calls. It also removes the exact byte
+count from the size warning. No selector sees a question ID, answer key or
+reference pointer.
 Every question occupies each arm position once over three different orders.
 The second model keeps the first position fixed and swaps the remaining two
 for each rotation. Repetitions measure variability, not additional tasks.
@@ -51,6 +56,94 @@ and arm. Each new conversation starts with an empty cache. Neither number
 predicts a hosted invoice. Time runs from the first policy decision through
 the final model answer, including local tools and failures. It excludes
 fixture generation, model loading, warm-up, scoring and replay.
+
+### Three-policy results
+
+The two local models each ran all 80 questions in three orders, for
+1,440 attempts. The prompts, saved replies, tool evidence, grades and
+token counts for each policy matched across orders. Counts below are
+for one order. Median seconds sum each question's median across orders.
+Total seconds sum all three orders including failed attempts.
+
+| Model | Policy | Passed | Evidence | Turns | Logical | Fresh | Median seconds | Total seconds |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen3 4B | manual | 52/80 | 60 | 175 | 43,623 | 25,569 | 243.38 | 740.88 |
+| Qwen3 4B | full | 50/80 | 60 | 120 | 32,800 | 23,853 | 213.94 | 654.92 |
+| Qwen3 4B | auto | 73/80 | 78 | 86 | 20,521 | 19,575 | 166.50 | 506.98 |
+| Qwen2.5 1.5B | manual | 16/80 | 35 | 171 | 40,632 | 22,847 | 97.21 | 297.77 |
+| Qwen2.5 1.5B | full | 24/80 | 56 | 112 | 32,116 | 24,730 | 98.54 | 311.06 |
+| Qwen2.5 1.5B | auto | 47/80 | 77 | 86 | 21,191 | 20,240 | 78.07 | 239.55 |
+
+| Model | Auto vs | Pass gain (pp) | Logical saved | Fresh saved | Median time saved | Total time saved |
+|---|---|---:|---:|---:|---:|---:|
+| 4B | manual | +26.25 | 52.96% | 23.44% | 31.59% | 31.57% |
+| 4B | full | +28.75 | 37.44% | 17.93% | 22.17% | 22.59% |
+| 1.5B | manual | +38.75 | 47.85% | 11.41% | 19.69% | 19.55% |
+| 1.5B | full | +28.75 | 34.02% | 18.16% | 20.77% | 22.99% |
+
+Most of the logical savings came from fewer prompts. For 4B the planner
+used 41,759 prompt and 1,864 generated tokens. Prefetch used 19,554 and
+967. The planner already reused 18,054 tokens within those conversations.
+Prefetch reused only 946. This explains why the two measures differ.
+
+The evidence column uses the stricter replay check. The original 4B
+manual and full records counted 61 questions with evidence each. Both
+queried `"fn"` when the question required `"fn "` including a trailing
+space. The returned line happened to match. Requiring the literal as well
+removed one evidence credit in each of these two arms per order. All six
+affected answers were already wrong. The pass counts did not change.
+
+### Limits and counterexamples
+
+- **Correct answers on both paths.** Against manual planning, 4B gained
+  22 and lost one. On the 51 questions both passed, median time fell
+  26.90%. The 1.5B model gained 33 and lost two. On the 14 questions both
+  passed, median time fell 33.07%. These subsets depend on outcomes.
+- **Evidence versus answers.** With prefetch, 4B missed five questions
+  despite having evidence. It reversed a boolean about a Python source
+  listing that the planner got right. The 1.5B model missed 30 with
+  evidence. Requiring bare JSON on every turn changed its score from
+  47 to 40 and its planning baseline from 16 to 14. All 4B scores held.
+- **Task mix.** On the 16 held-out inputs passes rose from 8 to 13 and
+  from 2 to 5. On the 24 large files, 4B passed 20 instead of five but
+  saved only 1.59% fresh tokens. The 1.5B model passed 13 instead of zero
+  and used 3.89% more fresh tokens. On its 17 sample-only selections,
+  fresh use rose 38.13% and median time rose 25.42% for four extra passes.
+- **Dependence on specific files.** Equal weighting of the 76 input
+  contents gave gains of 25.66 and 36.84 points. Removing any one file
+  and retaining equal file weights gave ranges of 24.67–27.33 and
+  36.00–38.67 points. Removing both questions where the exact size
+  warning could be informative gave 4B 52 to 71 passes and 1.5B 16 to
+  47 out of 78. These are retrospective checks.
+
+### Asking for the last row or both ends
+
+On 16 other command receipts, both arms could invoke the same endpoint
+operation. The host recognized 10 questions on its own. The six deferrals
+produced identical model conversations in both arms. Each question ran
+in two orders. Initial prefetch was extra in this study.
+
+| Model | Planned → prefetched | Evidence in both | Logical saved | Fresh saved | Total time saved |
+|---|---:|---:|---:|---:|---:|
+| 4B | 5 → 10 of 16 | 14/16 | 33.98% | 26.26% | 18.91% |
+| 1.5B | 2 → 5 of 16 | 15/16 | 38.87% | 26.24% | 21.30% |
+
+The two policies obtained sufficient evidence on the same questions for
+each model. All gains came from the ten recognized requests. Nine of
+the 16 arrays fit the ordinary whole-array projection. A set made up
+entirely of endpoint questions cannot tell us when to skip this operation.
+
+In a separate three-way comparison the new helper fell back to the old
+sampling policy. This changes both tool access and selection. Against old
+sampling, 4B went from 1 to 8 passes on the 16 questions, with 16.03%
+fewer logical tokens and 8.92% less total time. The 1.5B model went from
+0 to 3 passes, with 9.36% fewer logical tokens and **0.28% more** total time.
+The whole-read-first arm passed 5 and 0 questions respectively.
+
+On four repeated questions from the main set, 4B improved from 2 to 4.
+The 1.5B model saw sufficient evidence on all four with the helper and
+still passed none. These two comparisons ran in three orders, accounting
+for 288 and 72 attempts. The shared-tool study above accounts for 128.
 
 ## Earlier local preview experiment
 
@@ -123,7 +216,7 @@ RUN="$PWD/private/standalone-run"
 python3 -B "$T/prepare.py" --binary "$BIN" --run "$RUN"
 ~~~
 
-For model inference use a local MLX environment. The earlier experiment
+For model inference use a local MLX environment. The standalone experiment
 used Python 3.12.13, mlx 0.33.0, mlx-lm 0.32.2, transformers 5.27.1 and
 tokenizers 0.23.3. The model revisions were
 `mlx-community/Qwen3-4B-Instruct-2507-4bit` at
@@ -148,8 +241,20 @@ python3 -B "$T/replicates.py" "$RUN"/"$LABEL"-[123].jsonl
 
 Replay rebuilds prompts, reruns the tool requests and parses saved replies.
 It checks input and evidence digests. Keep replies and raw logs private.
+Only for logs produced at `9435f7f`, add `--replay-9435f7f` to the
+`confirm_run --replay` command. This checks the recorded line-based
+grades and separately reports evidence counts using the current rules.
+New runs always require the requested literal.
 The comparison driver counts failures, verifies file and task pairings
 and reports individual runs alongside aggregate and median-based changes.
+The `content_sensitivity` field groups questions by the SHA-256 digest of
+the input. It first reduces each question across its orders, averaging
+passes and token counts and taking the median time. One check then gives
+every input the same weight. The token and time changes use ratios of
+the weighted totals. A second check removes one input and all its
+questions at a time. Two ranges show what remains under equal weighting
+of questions and under equal weighting of distinct files. This gives
+no confidence interval for other workloads.
 
 ### Isolate the value of automatic selection
 

@@ -61,8 +61,16 @@ class Comparison:
 
     def start(self, messages, has_evidence, path=None):
         if not has_evidence:
-            limit = "文件大于4096字节，read 超限。" if path.stat().st_size > 4096 else ""
             left = self.meter.remaining
+            if not left:
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": "尚无可用证据。读取次数已用完，不能继续查询。请返回空对象 {}。",
+                    }
+                )
+                return
+            limit = "文件大于4096字节，read 超限。" if path.stat().st_size > 4096 else ""
             messages.append(
                 {
                     "role": "user",

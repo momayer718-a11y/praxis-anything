@@ -69,6 +69,22 @@ class Measurement(unittest.TestCase):
             covers(["*"], [dict(result=dict(route="inline", complete=True, text="α"))], source)
         )
 
+    def test_archived_line_check_and_current_literal_check(self):
+        from overview_study import score
+
+        item = dict(raw="fn test\n", expected={"n": 1}, proof={"first": "fn "})
+        hit = dict(line=1, text=item["raw"])
+        action = dict(
+            mode="--query",
+            query='{"op":"first","literal":"fn"}',
+            result=dict(complete=True, route="first", match=hit),
+        )
+        row = dict(answer={"n": 1}, actions=[action], turns=[dict(unwrapped=False)])
+        self.assertFalse(score(row, item)["passed"])
+        self.assertTrue(score(row, item, replay_9435f7f=True)["passed"])
+        action["result"]["match"]["text"] = "other"
+        self.assertFalse(score(row, item, replay_9435f7f=True)["proof"])
+
     def test_prompt_and_receipt_digests(self):
         from transcript import RecordTurns, ReplayTurns, check_turns, fingerprint
 
@@ -123,6 +139,9 @@ class Measurement(unittest.TestCase):
         for data in [
             self.entries[:-1],
             self.entries + self.entries[:1],
+            [dict(self.entries[0], passed=2, correct=2), *self.entries[1:]],
+            [dict(self.entries[0], wall_ms=float("inf")), *self.entries[1:]],
+            [dict(self.entries[0], tool_ms=float("nan")), *self.entries[1:]],
             [dict(self.entries[0], sha256="changed"), *self.entries[1:]],
             [dict(self.entries[0], proof=False), *self.entries[1:]],
             [dict(self.entries[0], input=42), *self.entries[1:]],
@@ -144,6 +163,83 @@ class Measurement(unittest.TestCase):
             combine([a, a])
         with self.assertRaises(AssertionError):
             combine([a, self.file([dict(e, sha256="drift") for e in self.entries], "new")])
+
+    def test_labeled_orders_must_balance_positions_and_match_the_study(self):
+        first = [dict(r, suite="study", order=1, mirror=False) for r in self.entries]
+        second = [dict(r, order=2) for r in first[::-1]]
+        a = self.file(first)
+        self.assertEqual(combine([a, self.file(second, "b")])["repetitions"], 2)
+        for bad in (
+            first,
+            second[::-1],
+            [dict(r, mirror=True) for r in second],
+            [dict(r, suite="other") for r in second],
+            [dict(r, order=3) for r in second],
+            [dict(second[0], order=1), *second[1:]],
+        ):
+            with self.assertRaises(AssertionError):
+                combine([a, self.file(bad, "b")])
+
+    def test_median_is_taken_before_weighting_files(self):
+        groups = []
+        for i, ms in enumerate(((1000, 10), (10, 1000), (10, 10))):
+            rows = [
+                dict(r, wall_ms=ms[0 if r["kind"] == "a" else 1] if r["arm"] == "auto" else 40)
+                for r in self.entries
+            ]
+            groups.append(self.file(rows, str(i)))
+        d = combine(groups)["vs"]["manual"]
+        self.assertEqual(d["content_sensitivity"]["equal_input_weight"]["median_wall_drop"], 75)
+        self.assertLess(d["all"]["latency_drop"], 0)
+
+    def test_duplicate_files_and_repetitions_are_distinct(self):
+        # Two equivalent questions on the first file. The second file has one gain.
+        rows = self.entries + [dict(r, kind="again") for r in self.entries[:2]]
+        inputs = [self.file(rows), self.file(rows[::-1], "other")]
+        d = combine(inputs)["vs"]["manual"]
+        self.assertEqual(d["all"]["completion_pp"], 33.33)
+        s = d["content_sensitivity"]
+        self.assertEqual(s["distinct_inputs"], 2)
+        self.assertEqual(s["equal_input_weight"]["completion_pp"], 50)
+        self.assertEqual(s["equal_input_weight"]["median_wall_drop"], 10)
+        self.assertEqual(s["omit_one_input_question_weight"]["completion_pp"], [0, 100])
+        self.assertEqual(s["omit_one_input_equal_input_weight"]["median_wall_drop"], [-75, 66.67])
+        single = combine([self.file(rows[:2])])["vs"]["manual"]["content_sensitivity"]
+        self.assertEqual(single["omit_one_input_question_weight"], {})
+        for r in rows:
+            del r["sha256"]
+        self.assertIsNone(combine([self.file(rows)])["vs"]["manual"]["content_sensitivity"])
+
+    def test_cached_counts_cannot_hide_negative_or_fractional_work(self):
+        turn = self.entries[0]["turns"][1]
+        for reused in (-1, 29, 31, True, 0.5):
+            turn.update(reused=reused, prefilled=turn["input"] - reused)
+            with self.assertRaises(AssertionError):
+                read_rows(self.file(self.entries))
+
+    def test_different_weightings_can_reverse_the_conclusion(self):
+        rows = []
+        for i, name in enumerate("aaaabcd"):
+            for label, passed in (("auto", name == "a"), ("manual", name != "a")):
+                r = row(str(i), label, passed, 100, 50)
+                r["sha256"] = "mock-" + name
+                rows.append(r)
+        s = combine([self.file(rows)])["vs"]["manual"]["content_sensitivity"]
+        self.assertEqual(s["omit_one_input_question_weight"]["completion_pp"], [-100, 33.33])
+        self.assertEqual(s["omit_one_input_equal_input_weight"]["completion_pp"], [-100, -33.33])
+
+    def test_reject_missing_cache_counts_on_one_arm_or_order(self):
+        tracked = self.file(self.entries)
+        for r in self.entries:
+            for t in r["turns"]:
+                del t["reused"], t["prefilled"]
+            if r is self.entries[0]:
+                with self.assertRaises(AssertionError):
+                    read_rows(self.file(self.entries, "mixed"))
+        legacy = self.file(self.entries, "legacy")
+        self.assertTrue(all(r["cached"] == 0 for r in read_rows(legacy)))
+        with self.assertRaises(AssertionError):
+            combine([tracked, legacy])
 
 
 if __name__ == "__main__":

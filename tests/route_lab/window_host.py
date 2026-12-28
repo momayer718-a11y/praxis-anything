@@ -47,8 +47,10 @@ class Comparison(Position):
         return f"{shown}\n本地读取剩余 {self.left} 次。"
 
     def invoke(self, binary, path, mode, value):
+        if self.left <= 0:
+            return {"error": "budget_exhausted"}
         if mode == "--hint":
-            if self.arm == "manual" or self.selection is not None:
+            if self.arm == "manual" or self.selection is not None or self.operations:
                 raise ValueError("unexpected prefetch")
             plan = decision(value if self.arm == "auto" else None, path.stat().st_size)
             if plan["op"] == "pick":
@@ -66,8 +68,6 @@ class Comparison(Position):
             return ev
         if mode != "--query":
             raise ValueError("unexpected mode")
-        if self.left <= 0:
-            return {"error": "budget_exhausted"}
         q = json.loads(value)
         if q.get("op") != "window":
             return super().invoke(binary, path, mode, value)

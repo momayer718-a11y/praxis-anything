@@ -96,11 +96,16 @@ def schedule(work, order, mirror):
             yield item, ARMS[(idx + order - 1 + direction * j) % 3]
 
 
-def replay(binary, root, work, source):
+def replay(binary, root, work, source, *, replay_9435f7f=False):
+    from fair_host import evaluate
+
     rows = read_rows(source)
     assert len(rows) == 240 and set(summarize(rows)["metrics"]) == set(ARMS)
     first = rows[0]
     assert first["order"] in (1, 2, 3) and type(first["mirror"]) is bool
+    supplementary = {
+        a: dict(original=0, stronger=0, recorded_proof=0, current_proof=0) for a in ARMS
+    }
     for row, (item, arm) in zip(rows, schedule(work, first["order"], first["mirror"]), strict=True):
         assert (row["mirror"], row["order"]) == (first["mirror"], first["order"])
         assert (row["arm"], row["seed"], row["kind"]) == (arm, item["block"], item["kind"])
@@ -115,10 +120,20 @@ def replay(binary, root, work, source):
         rebuilt = episode(binary, path, item["goal"], arm, transcript, active)
         check_turns(row, rebuilt, transcript)
         assert active.trace == row["extra_read"]
-        assert all(row[k] == v for k, v in score(row, item).items())
+        recorded = score(row, item, replay_9435f7f=replay_9435f7f)
+        assert all(row[k] == v for k, v in recorded.items())
+        # Report the later relationship checks separately. Keep the locked
+        # scores intact, including failures with and without evidence.
+        check = evaluate(item, row)
+        counts = supplementary[arm]
+        counts["original"] += row["passed"]
+        counts["stronger"] += check["passed"]
+        counts["recorded_proof"] += row["proof"]
+        counts["current_proof"] += check["proof"]
         assert row["wall_ms"] + 0.02 >= row["tool_ms"] + row["model_ms"]
         assert heldout.sha(path.read_bytes()) == row["sha256"]
     print(source.name, len(rows), "verified")
+    print("Supplementary evidence checks", compact(supplementary))
 
 
 def main():
@@ -134,7 +149,14 @@ def main():
     ap.add_argument("--order", type=int, choices=[1, 2, 3], default=1)
     ap.add_argument("--mirror", action="store_true")
     ap.add_argument("--replay", type=Path, nargs="+")
+    ap.add_argument(
+        "--replay-9435f7f",
+        action="store_true",
+        help="Verify the original line-based grades from 9435f7f and print the current checks.",
+    )
     opts = ap.parse_args()
+    if opts.replay_9435f7f and (not opts.replay or opts.model or opts.out):
+        ap.error("--replay-9435f7f is only for replaying logs from that revision")
     binary = opts.binary.resolve(strict=True)
     if opts.old:
         heldout.freeze(opts.old.resolve(strict=True), opts.heldout)
@@ -144,7 +166,7 @@ def main():
         precheck(binary, root, work)
         if opts.replay:
             for source in opts.replay:
-                replay(binary, root, work, source)
+                replay(binary, root, work, source, replay_9435f7f=opts.replay_9435f7f)
             return
         if not opts.model:
             return

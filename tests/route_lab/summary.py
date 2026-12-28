@@ -11,6 +11,10 @@ from pathlib import Path
 def read_rows(source):
     rows = [json.loads(line) for line in Path(source).read_text().splitlines()]
     assert rows
+    # Legacy logs from LocalModel did not measure prefix reuse. Never
+    # silently treat missing accounting on one arm or turn as a cold cache.
+    assert rows[0]["turns"]
+    tracked = "reused" in rows[0]["turns"][0]
     seen = set()
     ids = defaultdict(set)
     for row in rows:
@@ -19,17 +23,35 @@ def read_rows(source):
         seen.add(key)
         ids[key[:2]].add(row.get("sha256", ""))
         assert row["turns"]
+        assert type(row["passed"]) is bool
+        for name in ("proof", "correct", "strict_passed"):
+            if name in row:
+                assert type(row[name]) is bool
+        for name in ("wall_ms", "model_ms", "tool_ms"):
+            ms = row[name]
+            assert type(ms) in (float, int) and math.isfinite(ms) and ms >= 0
         if "proof" in row:
             assert row["passed"] == (row["proof"] and row["correct"])
         if "strict_passed" in row:
             assert not row["strict_passed"] or row["passed"]
-        assert all(v["input"] > 0 and v["output"] > 0 for v in row["turns"])
+        assert all(
+            type(v[field]) is int and v[field] > 0
+            for v in row["turns"]
+            for field in ("input", "output")
+        )
         for side in ["input", "output"]:
             assert row[side] == sum(t[side] for t in row["turns"])
         row["tokens"] = row["input"] + row["output"]
-        assert row["turns"][0].get("reused", 0) == 0
+        available = 0
         for turn in row["turns"]:
+            for field in ("prefilled", "reused"):
+                assert (field in turn) == tracked
+                count = turn.get(field, 0)
+                assert type(count) is int and 0 <= count <= turn["input"]
+            assert turn.get("reused", 0) <= available
+            assert turn.get("prefilled", turn["input"]) > 0
             assert turn.get("prefilled", turn["input"]) + turn.get("reused", 0) == turn["input"]
+            available = turn["input"] + turn["output"]
         row["cached"] = sum(t.get("reused", 0) for t in row["turns"])
         row["fresh"] = row["tokens"] - row["cached"]
         assert row["tokens"] > 0 and row["wall_ms"] > 0
@@ -60,6 +82,9 @@ def stats(rows):
         turns=sum(len(r["turns"]) for r in rows),
         strict_passed=sum(r.get("strict_passed", r["passed"]) for r in rows),
         tools=sum(len(r["actions"]) for r in rows),
+        reads=(
+            sum(len(r["reads"]) for r in rows) if all("reads" in r for r in rows) else None
+        ),
         native_calls=(
             sum(len(r["native_calls"]) for r in rows)
             if all("native_calls" in r for r in rows)

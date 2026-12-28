@@ -100,9 +100,9 @@ def cases(binary, root, folder):
     return result
 
 
-def score(row, item):
+def score(row, item, *, replay_9435f7f=False):
     correct = exact(row["answer"], item["expected"])
-    proof = covers(item["proof"], row["actions"], item["raw"])
+    proof = covers(item["proof"], row["actions"], item["raw"], replay_9435f7f=replay_9435f7f)
     return dict(
         correct=correct,
         proof=proof,

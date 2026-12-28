@@ -22,6 +22,29 @@ LIMIT = 1024
 edge = receipt.edge
 
 
+def supported_scope(task):
+    """Do not broaden a restricted request when position selection defers."""
+    if (
+        not isinstance(task, str)
+        or not task.strip()
+        or len(task) > 1024
+        or re.search(r"[\x00-\x1f]", task)
+    ):
+        return False
+    body = task.strip().rstrip("。.?？").strip()
+    if "{" in body or "}" in body:
+        # A fallback can handle unfamiliar wording, but never discard text
+        # after a template or accept extra, nested or malformed templates.
+        template = re.fullmatch(r"([^{}]+)(\{[^{}]*\})", body)
+        try:
+            if not template or not edge.valid_format(template[2]):
+                return False
+        except (ValueError, RecursionError):
+            return False
+        body = template[1].strip()
+    return bool(body) and not edge.excluded(body)
+
+
 def decision(goal, size):
     """Choose an operation for a complete, fully disclosable v2 receipt."""
     if type(size) is not int or size < 0:
@@ -59,13 +82,7 @@ def prefetch(
 
     if allow_document is not True:
         return missing("no_grant")
-    if (
-        not isinstance(task, str)
-        or not task.strip()
-        or len(task) > 1024
-        or re.search(r"[\x00-\x1f]", task)
-        or edge.excluded(task.split("{", 1)[0])
-    ):
+    if not supported_scope(task):
         return missing("unsupported")
     try:
         path = Path(path)

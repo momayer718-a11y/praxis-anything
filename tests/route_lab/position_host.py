@@ -43,7 +43,7 @@ class Comparison(Base):
         if self.left <= 0:
             return {"error": "budget_exhausted"}
         if mode == "--hint":
-            if self.arm == "manual" or self.selection is not None:
+            if self.arm == "manual" or self.selection is not None or self.operations:
                 raise ValueError("unexpected prefetch")
             if self.arm == "fixed":
                 take = "both"

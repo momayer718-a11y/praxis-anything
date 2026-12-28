@@ -276,6 +276,8 @@ def excluded(task):
     dense = re.sub(r"\s+", "", task)
     if re.search(
         r"省略|略过|忽略|排除|除去|跳过|翻译|改写|(?:首|末)项.{0,4}什么意思"
+        r"|提示(?:为|是|[:：])|第[一二三四五六七八九十0-9]+组.{0,5}(?:第|首|末|最|中间)|每组|各组"
+        r"|(?:只|仅)(?:看|限|查阅|允许|展示|显示|读取|查看|访问)"
         r"|(?:(?<!分)别|不要|不得|勿|禁止)(?:再)?(?:读|打开|查看|提取|获取|取|返回|展示|显示|输出|访问|列出|提供|披露)"
         r"|(?:末尾|最后|开头|最前|前|后)(?:的)?(?:[两二三四五六七八九十]|[2-9]|[0-9]{2,})(?:条|项|个|段)",
         dense,
@@ -286,6 +288,8 @@ def excluded(task):
             r"\b(?:never|do not|don['’]t|avoid|skip|omit|exclude|ignore) "
             r"(?:read|open|extract|lookup|fetch|show|display|output|access|reveal|list|copy|return|this|the|first|last|item)"
             r"|\b(?:translate|paraphrase|rewrite)\b"
+            r"|\b(?:hints?|only (?:show|display|read|access))\b"
+            r"|\b(?:of|in|from) (?:the )?(?:first |last |second |third |each )?groups?\b"
             r"|\b(?:first|last|final) (?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[0-9]{2,})\b",
             " ".join(task.split()),
             re.I,

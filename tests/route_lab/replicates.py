@@ -15,8 +15,91 @@ from pathlib import Path
 from summary import contrast, paired, read_rows, stats
 
 
+def check_orders(groups, arms):
+    """A different path need not mean a different rotation of the same study."""
+    first = groups[0][0]
+    n = len(arms)
+    if not any("order" in r or "mirror" in r for g in groups for r in g):
+        return  # Legacy observations from a study without randomized order.
+    orders = set()
+    positions = defaultdict(set)
+    for rows in groups:
+        order = rows[0]["order"]
+        assert type(order) is int and order not in orders
+        orders.add(order)
+        for j, r in enumerate(rows):
+            assert type(r["order"]) is int and r["order"] == order
+            assert type(r["mirror"]) is bool and r["mirror"] == first["mirror"]
+            assert r.get("suite") == first.get("suite")
+            assert r.get("shared_tool") == first.get("shared_tool")
+            header = rows[j - j % n]
+            key = r["seed"], r["kind"]
+            assert key == (header["seed"], header["kind"])
+            positions[key, r["arm"]].add(j % n)
+    assert orders == set(range(1, n + 1))
+    assert all(len(seen) == n for seen in positions.values())
+
+
+def content_sensitivity(maps, keys, arm, target):
+    """Keep all questions on a file together when testing input dependence.
+
+    Reduce repetitions first. Each row below has weight, passes, logical
+    tokens, fresh tokens and median wall time, with the two arms adjacent.
+    Hashes are grouping keys only and are never included in the summary.
+    """
+    groups = defaultdict(list)
+    for key in keys:
+        digest = maps[0][key + (arm,)].get("sha256")
+        if not digest:
+            return None
+        a, b = ([d[key + (label,)] for d in maps] for label in (arm, target))
+        assert all(r["sha256"] == digest for r in a + b)
+        row = [1]
+        for field in ("passed", "tokens", "fresh", "wall_ms"):
+            reduce = statistics.median if field == "wall_ms" else statistics.mean
+            row.extend(reduce(r[field] for r in batch) for batch in (a, b))
+        groups[digest].append(row)
+
+    def totals(rows):
+        return [sum(column) for column in zip(*rows, strict=True)]
+
+    def changes(values):
+        n, p0, p1, t0, t1, f0, f1, s0, s1 = values
+        return dict(
+            completion_pp=round(100 * (p1 - p0) / n, 2),
+            token_drop=round(100 * (1 - t1 / t0), 2),
+            fresh_drop=round(100 * (1 - f1 / f0), 2),
+            median_wall_drop=round(100 * (1 - s1 / s0), 2),
+        )
+
+    blocks = [totals(rows) for rows in groups.values()]
+    equal = [[v / row[0] for v in row] for row in blocks]
+
+    def drop_ranges(weighted):
+        if len(weighted) < 2:
+            return {}
+        whole = totals(weighted)
+        ranges = {}
+        omissions = [
+            changes([a - b for a, b in zip(whole, row, strict=True)]) for row in weighted
+        ]
+        for name in omissions[0]:
+            values = [d[name] for d in omissions]
+            ranges[name] = [min(values), max(values)]
+        return ranges
+
+    return dict(
+        distinct_inputs=len(blocks),
+        equal_input_weight=changes(totals(equal)),
+        omit_one_input_question_weight=drop_ranges(blocks),
+        omit_one_input_equal_input_weight=drop_ranges(equal),
+    )
+
+
 def combine(inputs, target="auto"):
     groups = [read_rows(p) for p in inputs]
+    assert groups
+    assert len({"reused" in rows[0]["turns"][0] for rows in groups}) == 1
     maps = []
     for rows in groups:
         paired(rows, target)
@@ -30,6 +113,7 @@ def combine(inputs, target="auto"):
         maps.append(index)
     arms = sorted({r["arm"] for r in groups[0]})
     assert len(set(Path(p).resolve() for p in inputs)) == len(inputs)
+    check_orders(groups, arms)
     keys = [k[:2] for k in maps[0] if k[2] == target]
     out = dict(repetitions=len(inputs), unique_tasks=len(keys), arms={}, vs={}, runs=[])
     for arm in arms:
@@ -63,6 +147,7 @@ def combine(inputs, target="auto"):
             all=totals,
             both_pass=both,
             by_block={s: contrast(v) for s, v in strata.items()},
+            content_sensitivity=content_sensitivity(maps, keys, arm, target),
             faster_median=sum(y < x for x, y in median),
             median_wall_drop=round(
                 100 * (1 - sum(y for _, y in median) / sum(x for x, _ in median)), 2

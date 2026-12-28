@@ -17,6 +17,21 @@ def messages():
 
 
 class PromptOrder(unittest.TestCase):
+    def test_position_balance_alone_does_not_prove_adjacent_pair_balance(self):
+        from controlled import balanced
+        from types import SimpleNamespace
+
+        arms = ("a", "b", "c", "d")
+        work = [dict(block=1, kind=i) for i in range(4)]
+
+        def cyclic(items, order, mirror):
+            for i, item in enumerate(items):
+                for j in range(4):
+                    yield item, arms[(i + j + order + int(mirror)) % 4]
+
+        with self.assertRaises(AssertionError):
+            balanced(SimpleNamespace(ARMS=arms, schedule=cyclic), work)
+
     def test_reorders_the_same_strings_once(self):
         for parent in (fair_host, window_host):
             suite = prompt_order.comparison(parent)

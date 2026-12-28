@@ -70,6 +70,16 @@ class EqualBudget(unittest.TestCase):
             self.assertEqual(run.call_args.args[-1], GOAL)
             self.assertEqual(host.meter.remaining, 0)
 
+    def test_exhausted_read_is_not_an_invitation_to_query_again(self):
+        host = self.create("auto")
+        with patch("route_host.Host.invoke", side_effect=[FULL, {"error": "failed"}]):
+            host.invoke(None, self.path, "--hint", GOAL)
+        self.assertEqual(host.meter.remaining, 0)
+        messages = []
+        host.start(messages, False, self.path)
+        self.assertIn("不能继续查询", messages[0]["content"])
+        self.assertNotIn("工具请求", messages[0]["content"])
+
     def test_defer_and_typed_count(self):
         host = self.create("auto")
         with patch(

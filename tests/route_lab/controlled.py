@@ -98,6 +98,7 @@ def balanced(suite, work):
     n = len(suite.ARMS)
     for mirror in (False, True):
         positions = Counter()
+        adjacent = Counter()
         for order in range(1, n + 1):
             rows = list(suite.schedule(work, order, mirror))
             assert len(rows) == len(work) * n
@@ -105,10 +106,17 @@ def balanced(suite, work):
             for j, (item, arm) in enumerate(rows):
                 key = item["block"], item["kind"]
                 assert item is rows[j - j % n][0] and arm in suite.ARMS
+                if j % n:
+                    previous = rows[j - 1][1]
+                    assert previous != arm
+                    adjacent[key, previous, arm] += 1
                 positions[key, arm, j % n] += 1
                 within[arm, j % n] += 1
             assert len(within) == n * n and set(within.values()) == {len(work) // n}
         assert len(positions) == n * n * len(work) and set(positions.values()) == {1}
+        if n == 4:
+            assert len(adjacent) == n * (n - 1) * len(work)
+            assert set(adjacent.values()) == {1}
 
 
 def preflight(suite, work, binary, folder, root):

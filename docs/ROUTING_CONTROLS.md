@@ -43,8 +43,9 @@ swaps the order for every question. Each order shuffles the tasks.
 - **Window.** The last test adds a stronger size-only baseline. For
   inputs up to 512 raw bytes it reads the whole file. Otherwise it
   provides a 1,024-byte window with metadata, array length, and the
-  first, last and unique middle entries that individually fit in that
-  order. The task-driven policy can choose a smaller or differently
+  first, last and unique middle entries. Each entry is tried in that
+  order and retained only if the cumulative serialized result fits.
+  The task-driven policy can choose a smaller or differently
   located item before applying this size rule. A failed lookup never
   triggers an automatic second read. The model can explicitly request
   the same window or typed reads.
@@ -79,7 +80,10 @@ the model replies needed for replay. Keep this directory private. In
 `fair`, count `native_calls` for actual CLI invocations. In `position`
 and `window`, count `reads` for metered local operations. The generic
 `tools` statistic counts host actions, including refusals. It can differ
-from either count.
+from either count. A common limit on calls does not equalize bytes read,
+bytes returned, parsing work or inference time. For example, a window
+can return up to 1,024 serialized bytes and a whole-read response up
+to 4,096 bytes.
 
 ## Run locally
 
@@ -134,7 +138,10 @@ done
 Replay runs the tools again, reconstructs the conversation and parses
 the saved replies. It cannot measure inference time again or authenticate
 an independently supplied model. Keep model and input digests with the
-measurements.
+measurements. Each replay file can be checked on its own. For a combined
+measurement pass one file per order to `replicates.py`. It checks suite,
+orientation, rotation numbers and the position of each policy for each
+question. Summarize the second model separately.
 
 To run the paired placement comparison, pass `--prompt-order` to the
 driver for both inference and replay. Use a new log prefix and orders

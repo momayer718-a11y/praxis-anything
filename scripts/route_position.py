@@ -169,7 +169,7 @@ def specific(goal):
     # A conjunction can be missed if only the second noun is explicit.
     if take in ("first", "last") and re.search(
         r"\b(?:opening|initial|first)\b.+\b(?:last|closing|final)\b|(?:首|第一).*(?:末|最后|尾)",
-        goal,
+        plain(goal),
         re.I,
     ):
         take = None

@@ -286,7 +286,11 @@ independent meanings.
 
 The last two grants authorize a fallback even for unfamiliar wording. The
 window independently permits multiple rows. Only enable it if that entire
-scope is disclosable. It tries the first, last and unique middle rows in
+scope is disclosable. The adapter defers malformed output templates and
+some explicit restrictions, including instructions after a template. Its
+language checks cannot establish a user's intended disclosure scope. For
+row-only access, keep both broad grants disabled and supply the position
+explicitly when known. The window tries the first, last and unique middle rows in
 that order and omits any that do not fit. Calling `preview` explicitly can
 request a window even on a small receipt. The size split applies to
 `prefetch`. A successful window covers only

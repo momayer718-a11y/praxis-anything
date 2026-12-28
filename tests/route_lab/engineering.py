@@ -103,7 +103,7 @@ def episode(binary, path, goal, arm, llm, host=None):
     )
 
 
-def covers(reference, actions, raw=None):
+def covers(reference, actions, raw=None, *, replay_9435f7f=False):
     """A complete read, or coverage by projected values and required query."""
     fields = set()
     valid_count = False
@@ -121,7 +121,9 @@ def covers(reference, actions, raw=None):
             if value["route"] != "first" or not hit or raw is None:
                 continue
             literal = reference["first"]
-            if call.get("mode") == "--query":
+            # 9435f7f compared the returned physical line to the source,
+            # but did not require a planner to use the requested literal.
+            if call.get("mode") == "--query" and not replay_9435f7f:
                 query = parse(call.get("query") or "")
                 if query != {"op": "first", "literal": literal}:
                     continue
