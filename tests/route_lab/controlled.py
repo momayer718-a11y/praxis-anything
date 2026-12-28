@@ -166,12 +166,15 @@ def grade(suite, item, row):
 
 def balanced(suite, work):
     n = len(suite.ARMS)
+    questions = Counter((item["block"], item["kind"]) for item in work)
     for mirror in (False, True):
         positions = Counter()
         adjacent = Counter()
         for order in range(1, n + 1):
             rows = list(suite.schedule(work, order, mirror))
             assert len(rows) == len(work) * n
+            # A fresh question key can conceal missing pairs in aggregate counts.
+            assert Counter((q["block"], q["kind"]) for q, _ in rows[::n]) == questions
             within = Counter()
             for j, (item, arm) in enumerate(rows):
                 key = item["block"], item["kind"]

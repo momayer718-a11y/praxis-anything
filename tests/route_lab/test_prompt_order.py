@@ -32,6 +32,23 @@ class PromptOrder(unittest.TestCase):
         with self.assertRaises(AssertionError):
             balanced(SimpleNamespace(ARMS=arms, schedule=cyclic), work)
 
+    def test_replacing_a_question_breaks_the_design(self):
+        from controlled import balanced
+        from types import SimpleNamespace
+
+        arms = tuple("ABCD")
+        work = [dict(block=1, kind=i) for i in range(4)]
+
+        def schedule(items, order, mirror):
+            for i, question in enumerate(items):
+                if i == 0 and order == 2:
+                    question = dict(question, block=2)
+                for offset in (0, 1, 3, 2):
+                    yield question, arms[(i + order + offset + int(mirror)) % 4]
+
+        with self.assertRaises(AssertionError):
+            balanced(SimpleNamespace(ARMS=arms, schedule=schedule), work)
+
     def test_reorders_the_same_strings_once(self):
         for parent in (fair_host, window_host):
             suite = prompt_order.comparison(parent)
