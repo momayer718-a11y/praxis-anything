@@ -10,6 +10,14 @@ from route_host import Host, compact
 
 
 def main(binary):
+    for setting in Host.__dataclass_fields__:
+        for value in ("false", "0", 1, [], None):
+            try:
+                Host(**{setting: value})
+            except TypeError:
+                pass
+            else:
+                raise AssertionError(f"{setting} accepted a non-boolean option")
     locked = Host()
     names = Host(allow_names=True)
     adaptive = Host(allow_names=True, allow_small_json=True)

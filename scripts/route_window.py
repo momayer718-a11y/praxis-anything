@@ -21,6 +21,21 @@ else:
 LIMIT = 1024
 edge = receipt.edge
 
+# An authorized view describes the receipt's ordered rows. Neither a
+# projection nor the whole receipt establishes a different source boundary.
+OTHER_SCOPE = re.compile(
+    r"匹配|筛选|过滤|符合|满足|倒数|非空|去重|指定类型|标记为|排序|各组|每(?:个)?组"
+    r"|(?:源文件|原文件|原文|源码|源代码).{0,8}(?:首|末|最后|第一).{0,4}(?:行|列|字符|字节)"
+    r"|(?:包含|带有|等于).{0,24}的(?:记录|条目|项|声明|标题|元素)"
+    r"|\b(?:matched|matching|matches|whose|filtered|non[- ]?empty|sorted|penultimate|"
+    r"containing|marked|tagged|excluding|grouped|of type|only if|each group|per group)\b"
+    r"|\b(?:first|last|final|opening|closing) (?:source|original|raw|code) "
+    r"(?:line|column|character|byte)s?\b"
+    r"|\b(?:first|last|final) (?:line|column|character|byte)s? (?:of|in) "
+    r"(?:the |this )?(?:source|original|raw|file)\b",
+    re.IGNORECASE,
+)
+
 
 def supported_scope(task):
     """Do not broaden a restricted request when position selection defers."""
@@ -42,7 +57,10 @@ def supported_scope(task):
         except (ValueError, RecursionError):
             return False
         body = template[1].strip()
-    return bool(body) and not edge.excluded(body)
+    body = " ".join(body.split())
+    return bool(body) and not edge.excluded(body) and not (
+        OTHER_SCOPE.search(body) or OTHER_SCOPE.search(body.replace(" ", ""))
+    )
 
 
 def decision(goal, size):
@@ -62,6 +80,7 @@ def prefetch(
     path,
     task,
     *,
+    policy="task",
     allow_document=False,
     allow_item=False,
     allow_pair=False,
@@ -73,6 +92,8 @@ def prefetch(
     """One local read at most. A missing grant never authorizes a different path.
 
     The caller must approve the question's scope and the stable, trusted receipt.
+    Only the host sets policy. "task" prioritizes a specific lookup. "size"
+    only uses the inline and window grants, even on a recognized question.
     Inline and window each grant an explicit fallback for an unrecognized question.
     A window can include multiple rows even when a pair lookup is disabled.
     """
@@ -82,6 +103,8 @@ def prefetch(
 
     if allow_document is not True:
         return missing("no_grant")
+    if type(policy) is not str or policy not in ("task", "size"):
+        return missing("unsupported_policy")
     if not supported_scope(task):
         return missing("unsupported")
     try:
@@ -93,7 +116,7 @@ def prefetch(
             return missing("invalid_or_unavailable")
     except (OSError, ValueError, TypeError):
         return missing("invalid_or_unavailable")
-    plan = decision(task, info.st_size)
+    plan = decision(task if policy == "task" else None, info.st_size)
     if plan["op"] == "pick":
         return receipt.fetch(
             path,

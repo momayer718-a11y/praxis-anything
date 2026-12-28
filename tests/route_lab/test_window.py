@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 import position_host
 import window_host
 from mixed_grade import evidence
+from route_host import Host
 from test_endpoints import DATA, encode, START
 
 window = window_host.route_window
@@ -221,6 +222,65 @@ class Window(unittest.TestCase):
         )
         self.assertTrue(window.prefetch(host, None, self.path, q, **common)[0]["complete"])
         host.invoke.assert_not_called()
+
+    def test_size_is_a_separate_host_policy(self):
+        host = Mock()
+        self.path.write_bytes(encode(DATA))
+        all_reads = dict(
+            allow_document=True, allow_item=True, allow_inline=True, allow_window=True
+        )
+        host.invoke.return_value = dict(complete=True, route="inline", text=self.path.read_text())
+
+        def run(policy, grants=all_reads):
+            return window.prefetch(
+                host, None, self.path, "Get the last symbol.", policy=policy, **grants
+            )[0]
+
+        for bad in ("", None, True, "auto", "SIZE", {"policy": "size"}):
+            self.assertFalse(run(bad)["complete"])
+        narrow = dict(allow_document=True, allow_item=True)
+        self.assertFalse(run("size", narrow)["complete"])
+        self.assertEqual(run("task", narrow)["positions"], {"last": 3})
+        host.invoke.assert_not_called()
+        self.assertEqual(run("size")["route"], "inline")
+        host.invoke.assert_called_once_with(None, self.path, "--query", '{"op":"read"}')
+        self.path.write_bytes(encode(dict(DATA, symbols=DATA["symbols"] * 4)))
+        self.assertFalse(run("size", narrow)["complete"])
+        self.assertEqual(run("size")["route"], "receipt_window")
+        self.assertEqual(run("task")["positions"], {"last": 15})
+        host.invoke.assert_called_once()
+
+    def test_scope_precedes_both_policies(self):
+        host = Mock()
+        grants = dict(allow_document=True, allow_item=True, allow_inline=True, allow_window=True)
+        for q in (
+            "最后一条匹配到的记录",
+            "源 码中的最后一行",
+            "The last record containing ERROR",
+            "Show the last matching symbol",
+            "What's the last source line?",
+            "First byte in the original file",
+        ):
+            for policy in ("task", "size"):
+                with self.subTest(q=q, policy=policy), patch.object(
+                    window.edge, "stable_read", side_effect=AssertionError("unexpected read")
+                ):
+                    ev, trace = window.prefetch(host, None, self.path, q, policy=policy, **grants)
+                    self.assertFalse(ev["complete"])
+                    self.assertEqual(trace["status"], "unsupported")
+        host.invoke.assert_not_called()
+
+    def test_scoped_evidence_needs_its_presenter(self):
+        host = Host()
+        ev, _ = self.view(DATA)
+        pick, _ = window.prefetch(
+            host, None, self.path, "Get the last item.", allow_document=True, allow_item=True
+        )
+        for result in (ev, pick):
+            with self.assertRaises(ValueError):
+                host.present(result)
+            self.assertIn('"length":4', window.present(host, result))
+        self.assertIn('"positions":{"last":3}', window.present(host, pick))
 
 
 if __name__ == "__main__":

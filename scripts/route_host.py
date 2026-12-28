@@ -8,7 +8,7 @@ a command. No installation, account, external model or dataset is required.
 
 import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 
@@ -18,6 +18,8 @@ def compact(obj):
 
 @dataclass(frozen=True)
 class Host:
+    """Configure hints for a trusted file. Typed queries need host authorization."""
+
     allow_inline: bool = False
     allow_names: bool = False
     allow_small_json: bool = False
@@ -25,6 +27,11 @@ class Host:
     budget_aware: bool = False
     allow_overview: bool = False
     allow_sample: bool = False
+
+    def __post_init__(self):
+        for field in fields(Host):
+            if type(getattr(self, field.name)) is not bool:
+                raise TypeError(f"{field.name} requires a boolean")
 
     def invoke(self, binary, path, arg, value, *, max_output_bytes=None):
         """Run the stock CLI, without shell interpretation or model retries."""
@@ -67,6 +74,10 @@ class Host:
             return None
         if receipt.get("complete") is not True:
             return "查询未完成，原因是 " + str(receipt.get("error") or receipt.get("reason"))
+        if receipt.get("route") in (
+            "array_endpoint", "receipt_items", "receipt_window", "receipt_metadata"
+        ):
+            raise ValueError("use the receipt adapter's present function to retain scope")
         if receipt.get("route") == "sample":
             if receipt.get("scope") != "sampled_scalars":
                 raise ValueError("unrecognized evidence scope")

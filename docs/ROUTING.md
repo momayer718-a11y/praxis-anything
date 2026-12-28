@@ -84,6 +84,10 @@ path. All additional JSON permissions are disabled by default.
 A Python example in the source tree, `scripts/route_host.py`, keeps filename
 selection with the host and constructs an argv array. It shows the same
 file-specific tool menu and evidence representation for both execution modes.
+The host must authorize the complete file before using this example.
+`Host` options require Python booleans. The `allow_*` flags configure
+`--hint` only. Turning them off still allows an explicit `--query` read
+of the entire file. Keep the typed menu and invocation under host control.
 When the document cannot be prefetched, the host can ask the model to choose
 a typed operation. Keep evidence and commands separate. Use a strict JSON
 decoder and verify the returned data types. The optional code-fence adapter
@@ -281,13 +285,19 @@ independent meanings.
 | `allow_middle` | Together with item access, the sole middle row of an odd-length array. |
 | `allow_pair` | Together with item access, the first and last rows. |
 | `allow_metadata` | A fixed set of top-level scalar receipt fields. |
-| `allow_inline` | Full text for an unrecognized request when the raw file is at most 512 bytes. |
+| `allow_inline` | Full text when the size rule chooses a raw file of at most 512 bytes. |
 | `allow_window` | For a larger file, metadata, path, length and up to three full rows within 1,024 serialized bytes. |
+
+With the default `policy="task"`, a specific lookup takes priority. If the
+host chooses `policy="size"` the adapter considers only inline and window
+access, even for a known position. The host chooses one policy before any
+read. Do not retry a denied task lookup with the other policy.
 
 The last two grants authorize a fallback even for unfamiliar wording. The
 window independently permits multiple rows. Only enable it if that entire
 scope is disclosable. The adapter defers malformed output templates and
-some explicit restrictions, including instructions after a template. Its
+some explicit restrictions, including filters, original source boundaries
+and instructions after a template. Its
 language checks cannot establish a user's intended disclosure scope. For
 row-only access, keep both broad grants disabled and supply the position
 explicitly when known. The window tries the first, last and unique middle rows in
@@ -296,6 +306,42 @@ request a window even on a small receipt. The size split applies to
 `prefetch`. A successful window covers only
 the fields it displays. Check the required facts before accepting an answer.
 For a known path or a reliable existing query, use it directly.
+
+### Compare two authorized first reads
+
+Build the release binary, then run this example from the repository root.
+Both reads are authorized independently for the same generated test file.
+The size policy returns the first and last headings. It leaves the fourth
+heading unknown. The task policy returns `Topic 4` at `/headings/3`, together
+with its position and an array length of 20. Use `route_window.present`
+to retain this evidence. The generic `Host.present` rejects scoped receipts.
+
+~~~sh
+python3 -B - <<'PY'
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from scripts.route_host import Host
+from scripts.route_window import prefetch, present
+
+host = Host()
+binary = Path("target/release/praxis-next").resolve()
+with TemporaryDirectory() as tmp:
+    source = Path(tmp).resolve() / "guide.md"
+    source.write_text("".join(f"# Topic {i}\n" for i in range(1, 21)))
+    path = source.with_suffix(".json")
+    path.write_bytes(subprocess.check_output([binary, "digest", source]))
+    for policy in ("size", "task"):
+        ev, trace = prefetch(
+            host, binary, path, "Get the fourth heading.", policy=policy,
+            allow_document=True, allow_item=True, allow_window=True,
+        )
+        if ev.get("complete") is True:
+            print(policy, present(host, ev))
+        else:
+            print(policy, trace["status"])
+PY
+~~~
 
 These experiments do not install new client tools. The [controls](ROUTING_CONTROLS.md)
 include an equal-access comparison, a size-only policy and examples where
