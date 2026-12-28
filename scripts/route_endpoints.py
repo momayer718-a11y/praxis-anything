@@ -418,9 +418,12 @@ def named_arrays(subject):
                 subject, match.end()
             ):
                 continue
-            before = subject[: match.start()].rstrip()[-1:]
-            after = subject[match.end() :].lstrip()[:1]
-            if not CHINESE_CONTEXT.search(before + after):
+            before = subject[: match.start()]
+            after = subject[match.end() :]
+            # A quoted key can sit between a Chinese verb and the requested index.
+            if before[-1:] + after[:1] in ('""', "“”", "''", "‘’", "``"):
+                before, after = before[:-1], after[1:]
+            if not CHINESE_CONTEXT.search(before.rstrip()[-1:] + after.lstrip()[:1]):
                 continue
         yield name
 

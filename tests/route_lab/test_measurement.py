@@ -177,6 +177,12 @@ class Measurement(unittest.TestCase):
             with self.subTest(turn=field), self.assertRaises(AssertionError):
                 read_rows(self.file([row]))
 
+    def test_true_proof_still_needs_a_correctness_verdict(self):
+        row = dict(self.entries[0], passed=True, proof=True)
+        del row["correct"]
+        with self.assertRaises(AssertionError):
+            read_rows(self.file([row]))
+
     def test_nonnegative_integer_clocks_need_no_float_conversion(self):
         large = 10**309
         row = dict(self.entries[0], wall_ms=large, model_ms=large, tool_ms=0)
