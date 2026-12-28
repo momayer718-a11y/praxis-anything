@@ -9,7 +9,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from route_source import prepare, select
+from route_source import physical_lines, prepare, select
 
 
 def filler(prefix="#"):
@@ -21,7 +21,7 @@ def read(goal, files):
     assert list(picked) == list(files)
     excerpt = {}
     for path, spans in picked.items():
-        rows = files[path].splitlines()
+        rows = physical_lines(files[path])
         prev = -1
         for lo, hi in spans:
             assert prev + 1 < lo <= hi <= len(rows)
@@ -206,10 +206,12 @@ class SourceRouteTests(unittest.TestCase):
         for fence in ("~~~", "```"):
             section = (
                 f"## Options\n{fence}txt\n{fence}more\n## Example\n"
+                f"{fence}\u2028\n## Still a literal example\n"
                 f"{fence}{fence} \t\n### Details\nCount 10.\n"
             )
             src = "# Guide\n" + section + "## Install\n" + filler("-")
             got = read("Read `Options`", {"a.md": src})["a.md"]
+            self.assertIn(f"{fence}\u2028\n## Still a literal example", got)
             self.assertIn("Count 10.", got)
             self.assertNotIn("Install", got)
 

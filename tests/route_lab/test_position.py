@@ -114,6 +114,22 @@ class Position(unittest.TestCase):
         self.assertFalse(h.invoke(None, self.path, "--hint", "unknown")["complete"])
         self.assertEqual(h.left, 2)
 
+    def test_charged_query_blocks_selection_before_reading_a_late_hint(self):
+        for arm in ("prior", "auto"):
+            host = Comparison(arm)
+            first = host.invoke(None, self.path, "--query", '{"op":"pick","take":"first"}')
+            self.assertTrue(first["complete"])
+            with (
+                patch.object(selector, "select") as current,
+                patch.object(selector.receipt, "select") as prior,
+                self.assertRaises(ValueError),
+            ):
+                host.invoke(None, self.path, "--hint", "Give the first and last symbols.")
+            current.assert_not_called()
+            prior.assert_not_called()
+            self.assertEqual(host.left, 1)
+            self.assertIsNone(host.selection)
+
 
 if __name__ == "__main__":
     unittest.main()
