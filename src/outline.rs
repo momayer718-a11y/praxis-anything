@@ -411,6 +411,16 @@ mod tests {
         assert!(r.complete);
     }
     #[test]
+    fn python_async_prefix_requires_a_word_boundary() {
+        let r = run(
+            b"asyncdef = None\nasyncdef is None\nasync def run():\n    pass\n",
+            Language::Python,
+        );
+        assert_eq!(r.symbols.len(), 1);
+        assert_eq!(r.symbols[0].name, "run");
+        assert_eq!(r.symbols[0].line, 3);
+    }
+    #[test]
     fn python_strings_comments() {
         let r = run(
             b"# def fake():\nx = '''\ndef fake():\n'''\ndef real():\n pass",

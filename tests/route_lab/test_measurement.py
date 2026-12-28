@@ -183,6 +183,11 @@ class Measurement(unittest.TestCase):
         with self.assertRaises(AssertionError):
             read_rows(self.file([row]))
 
+    def test_invalid_turn_type_rejected_before_cache_accounting(self):
+        for turns in ([None], [self.entries[0]["turns"][0], None]):
+            with self.subTest(turns=turns), self.assertRaises(AssertionError):
+                read_rows(self.file([dict(self.entries[0], turns=turns)]))
+
     def test_nonnegative_integer_clocks_need_no_float_conversion(self):
         large = 10**309
         row = dict(self.entries[0], wall_ms=large, model_ms=large, tool_ms=0)
