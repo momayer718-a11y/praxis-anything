@@ -29,9 +29,17 @@ on the new inputs at a higher fresh-token cost. More specific advice
 did not raise the pass count. Keep these selected misses separate from
 unconditional estimates of completion or cost.
 
-The [large JSON comparison](ROUTING_CANDIDATES.md)
-keeps the first native miss fixed. Its primary control lets the model
-request the same candidate projection with an explicit planning example.
+The [large JSON comparison](ROUTING_CANDIDATES.md) adds 1,024 attempts
+using eight of those misses and 24 new questions. On those 24, calling
+a key projection directly instead of relying on a model with the same
+operation and an example raised passes from 0 to 6 on 4B and from 1 to 4
+on 1.5B. Every pass came from the eight named-key questions. Four queries
+spent the last call without any evidence. These failures also contributed
+to the observed time savings.
+
+The three studies contain 9,356 attempts on 260 questions with 256
+distinct file contents. Run the [overview](ROUTING_CONTROLS.md#check-the-published-numbers)
+to check all three aggregates and compare the main matched sets.
 
 ## Standalone benchmark
 

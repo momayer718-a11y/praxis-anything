@@ -1,5 +1,12 @@
 # Large JSON after a failed first hint
 
+**Direct selection helped on explicit keys.** On 24 fresh questions the
+4B model passed 6 instead of 0 with the same tool and an example. The
+1.5B model passed 4 instead of 1. The other 16 questions, about positions
+and context, remained unanswered under all four policies on both models.
+The new operation is opt-in and requires authorization to disclose values
+from anywhere in the JSON file.
+
 ## Task and controls
 
 The [miss notice study](ROUTING_AFTER_MISS.md) left all eight questions
@@ -60,6 +67,160 @@ The host leaves many of these for model planning. A typed pointer still
 works for exact paths with special characters. Do not infer a value
 from a missing path, a similar key or an unselected array element.
 
+## Model results
+
+The table compares **guided → auto**. The 24 new inputs are primary.
+The eight prior failures are a separate regression check. Both models
+generated the same replies, tool requests and token counts across
+rotations within each condition. Passes and gains below are per rotation.
+Time includes all four rotations, refusals, errors and failed answers.
+Strict scoring requires bare JSON on every turn.
+
+| Questions | Model | Passed | Strict | Gained / lost | Logical saved | Fresh saved | Time saved |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | 4B | 1 → 8 | 1 → 8 | 7 / 0 | 49.96% | 6.45% | 19.68% |
+| 24 | 4B | 0 → 6 | 0 → 6 | 6 / 0 | 25.25% | 6.51% | 16.89% |
+| 8 | 1.5B | 0 → 6 | 0 → 5 | 6 / 0 | 61.05% | 10.20% | 43.01% |
+| 24 | 1.5B | 1 → 4 | 1 → 3 | 4 / 1 | 29.38% | 7.85% | 21.98% |
+
+All six 4B gains on the new questions were in the named-key group.
+For 1.5B all four new successes were in that same group. One question
+that passed with the planner's exact pointer query regressed despite
+seeing the same facts. The model answered with the string `"false"`
+instead of the boolean `false`. Another response used source names in
+place of the requested output keys. One otherwise passing 1.5B answer
+needed removal of an enclosing JSON fence.
+
+| New inputs | Model | Automatic calls | Candidates | Evidence | Passed | Fresh saved | Time saved |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Named keys | 4B | 7 | 6 | 0 → 6 | 0 → 6 | 6.51% | 25.49% |
+| Positions | 4B | 1 | 0 | 0 → 0 | 0 → 0 | 3.32% | 1.57% |
+| Context | 4B | 2 | 0 | 0 → 0 | 0 → 0 | 9.64% | 22.58% |
+| Named keys | 1.5B | 7 | 6 | 1 → 6 | 1 → 4 | 13.65% | 43.51% |
+| Positions | 1.5B | 1 | 0 | 0 → 0 | 0 → 0 | 1.99% | 2.65% |
+| Context | 1.5B | 2 | 0 | 0 → 0 | 0 → 0 | 7.16% | 8.61% |
+
+## How much of the speedup came from earlier failure?
+
+The next split was added after observing that four automatic calls
+returned no values. It groups the same paired questions by the automatic
+host decision, independently of final answer grades. The first three
+rows per model partition the new 24. The last combines returned and
+skipped. It is a sensitivity check. All four failures stay in the
+primary result.
+
+| Model | Automatic lookup | Questions | Passed | Fresh saved | Total seconds | Time saved | Seconds saved |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4B | Returned | 6 | 0 → 6 | 3.63% | 84.34 → 66.86 | 20.72% | +17.48 |
+| 4B | Empty | 4 | 0 → 0 | 32.07% | 76.53 → 31.83 | 58.41% | +44.70 |
+| 4B | Skipped | 14 | 0 → 0 | 0.00% | 208.92 → 208.64 | 0.14% | +0.29 |
+| 4B | Excluding empty | 20 | 0 → 6 | 1.10% | 293.26 → 275.50 | 6.06% | +17.76 |
+| 1.5B | Returned | 6 | 1 → 4 | 12.40% | 52.86 → 28.52 | 46.04% | +24.34 |
+| 1.5B | Empty | 4 | 0 → 0 | 27.04% | 27.16 → 13.43 | 50.55% | +13.73 |
+| 1.5B | Skipped | 14 | 0 → 0 | 0.00% | 78.25 → 81.53 | −4.19% | -3.28 |
+| 1.5B | Excluding empty | 20 | 1 → 4 | 4.11% | 131.11 → 110.05 | 16.06% | +21.06 |
+
+The four empty lookups provided no answers on either side. They
+accounted for 71.56% of the observed 4B seconds saved and 39.47%
+of 1.5B seconds saved. Excluding them reduces fresh savings to 1.10%
+and 4.11%, respectively. The 14 skipped questions generated identical
+prompts, replies and token counts in both arms. Their elapsed differences
+show the variability of this machine.
+
+## What changes when the operation is only offered?
+
+Each cell below counts questions per rotation. A search call spends a
+native operation. A candidate response means the model saw at least one
+matching value. Evidence requires the specific facts in the question,
+including the right path. Neither condition guarantees a correct answer.
+
+| Questions | Model | Policy | Search calls | Candidates | Evidence | Passed | Strict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | 4B | Fixed | 0 | 0 | 0 | 0 | 0 |
+| 8 | 4B | Menu | 0 | 0 | 0 | 0 | 0 |
+| 8 | 4B | Guided | 1 | 1 | 1 | 1 | 1 |
+| 8 | 4B | Auto | 8 | 8 | 8 | 8 | 8 |
+| 24 | 4B | Fixed | 0 | 0 | 0 | 0 | 0 |
+| 24 | 4B | Menu | 0 | 0 | 0 | 0 | 0 |
+| 24 | 4B | Guided | 0 | 0 | 0 | 0 | 0 |
+| 24 | 4B | Auto | 10 | 6 | 6 | 6 | 6 |
+| 8 | 1.5B | Fixed | 0 | 0 | 0 | 0 | 0 |
+| 8 | 1.5B | Menu | 0 | 0 | 0 | 0 | 0 |
+| 8 | 1.5B | Guided | 0 | 0 | 0 | 0 | 0 |
+| 8 | 1.5B | Auto | 8 | 8 | 8 | 6 | 5 |
+| 24 | 1.5B | Fixed | 0 | 0 | 0 | 0 | 0 |
+| 24 | 1.5B | Menu | 0 | 0 | 0 | 0 | 0 |
+| 24 | 1.5B | Guided | 0 | 0 | 1 | 1 | 1 |
+| 24 | 1.5B | Auto | 10 | 6 | 6 | 4 | 3 |
+
+The guided 4B model tried to call `locate` on all 24 new questions
+but supplied extra arguments every time. Nineteen requests added
+`fields`, three added `pointer`, and two added `pointer` and `equals`.
+The host accepts only `{"op":"locate"}`. All 24 requests were rejected.
+The 1.5B model never issued a valid `locate` call on this set. Its
+one success used a typed JSON pointer query. The advantage here
+includes avoiding argument errors. Compared with the old fixed notice,
+which had a shorter menu and no candidate search, auto used 14.39%
+more fresh tokens for 4B and 7.51% more for 1.5B on those questions.
+The old notice got zero correct on both. Savings depend on which
+workflow is being replaced.
+
+| Questions | Model | Policy | Model calls | Logical | Fresh | Total seconds | Sum of medians (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | 4B | Fixed | 16 | 4,781 | 2,529 | 91.15 | 23.38 |
+| 8 | 4B | Menu | 16 | 5,457 | 2,880 | 100.14 | 25.09 |
+| 8 | 4B | Guided | 16 | 5,883 | 3,147 | 108.87 | 27.14 |
+| 8 | 4B | Auto | 8 | 2,944 | 2,944 | 87.44 | 22.17 |
+| 24 | 4B | Fixed | 48 | 14,665 | 7,747 | 268.06 | 67.30 |
+| 24 | 4B | Menu | 48 | 16,888 | 8,918 | 344.16 | 85.01 |
+| 24 | 4B | Guided | 49 | 18,402 | 9,479 | 369.79 | 91.82 |
+| 24 | 4B | Auto | 38 | 13,755 | 8,862 | 307.33 | 76.99 |
+| 8 | 1.5B | Fixed | 21 | 6,682 | 2,875 | 56.65 | 13.63 |
+| 8 | 1.5B | Menu | 20 | 7,165 | 3,262 | 77.41 | 18.56 |
+| 8 | 1.5B | Guided | 20 | 7,571 | 3,284 | 65.71 | 15.09 |
+| 8 | 1.5B | Auto | 8 | 2,949 | 2,949 | 37.45 | 8.81 |
+| 24 | 1.5B | Fixed | 51 | 16,171 | 8,100 | 142.11 | 33.64 |
+| 24 | 1.5B | Menu | 58 | 20,716 | 9,223 | 161.16 | 38.87 |
+| 24 | 1.5B | Guided | 49 | 18,255 | 9,450 | 158.27 | 38.70 |
+| 24 | 1.5B | Auto | 36 | 12,892 | 8,708 | 123.48 | 29.54 |
+
+Model calls and token counts are per rotation. The rightmost column
+sums medians of each question's four elapsed times. The table below
+compares elapsed savings for **guided → auto**, including all failures.
+A negative saving indicates a slowdown.
+
+| Questions | Model | Order 1 | Order 2 | Order 3 | Order 4 | Sum of medians |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 4B | 21.91% | 13.19% | 21.14% | 21.78% | 18.32% |
+| 24 | 4B | 18.17% | 18.54% | 12.92% | 17.87% | 16.14% |
+| 8 | 1.5B | 46.27% | 40.59% | 36.95% | 46.29% | 41.61% |
+| 24 | 1.5B | 23.86% | 23.27% | 21.95% | 19.67% | 23.66% |
+
+Costs per pass include all attempted questions. A dash indicates zero
+passes for that policy. Small pass counts make these ratios unstable.
+
+| Questions | Model | Policy | Passes per order | Fresh per pass | Seconds per pass |
+| --- | --- | --- | --- | --- | --- |
+| 8 | 4B | Guided | 1 | 3,147.00 | 27.217 |
+| 8 | 4B | Auto | 8 | 368.00 | 2.733 |
+| 24 | 4B | Guided | 0 | — | — |
+| 24 | 4B | Auto | 6 | 1,477.00 | 12.805 |
+| 8 | 1.5B | Guided | 0 | — | — |
+| 8 | 1.5B | Auto | 6 | 491.50 | 1.560 |
+| 24 | 1.5B | Guided | 1 | 9,450.00 | 39.567 |
+| 24 | 1.5B | Auto | 4 | 2,177.00 | 7.718 |
+
+### Provenance
+
+There were 256 attempts on eight regressions and 768 on 24 new inputs.
+The source used for inference is `b8476f5`. The later changes to Unicode
+word handling, error validation and reporting of withheld results left
+the 32 host decisions and the replayed evidence unchanged. None of the
+18 direct searches on these files required withholding a marked field.
+The fixed-arm prompts, replies, native actions and scores on the eight
+old questions matched their earlier runs. The measurement uses the
+full-file permission only on these controlled inputs.
+
 ## Run the comparison
 
 Use a release build of this checkout, Python 3.11 or later and the
@@ -98,3 +259,22 @@ for i in 1 2 3 4; do
 done
 "${driver[@]}" --replay "${logs[@]}"
 ~~~
+
+## Offline checks
+
+The [published counts](candidate-routing.json) contain all four orders
+and six paired contrasts per group. To summarize your own replayed logs
+for one model or check the public totals, run the following.
+
+~~~sh
+python3 -B "$T/candidate_summary.py" "$RUN"/large-4-?.jsonl
+python3 -B "$T/candidate_summary.py" "$RUN"/large-15-?.jsonl
+python3 -B "$T/candidate_summary.py" --check docs/candidate-routing.json
+python3 -B "$T/check_results.py" --overview
+~~~
+
+The first two commands require local transcripts. The last two work
+from the repository alone. The checker verifies per-order totals, timing
+and token arithmetic, call limits, overlapping subsets and matched gains
+and losses. It cannot verify wall-clock observations or judge unseen
+model responses.

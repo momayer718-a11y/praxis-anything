@@ -103,6 +103,11 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
 - [Per-order results](docs/standalone-routing.json) include the two local
   models, file digests and task counts. [Check the totals offline](docs/ROUTING_CONTROLS.md#check-the-published-numbers).
 
+Run `python3 -B tests/route_lab/check_results.py --overview` with Python
+3.11+ to check all 9,356 attempts in the three published aggregates and
+compare the same tasks under different policies. No model or build is
+needed. The check verifies the arithmetic only.
+
 In a [36-question receipt test](docs/ROUTING_CONTROLS.md#does-the-task-add-value-over-file-size-alone),
 using the task as well as file size raised passes from 20 to 26 on a local
 4B model and from 8 to 15 on a 1.5B model. Both processed about 5.5% fewer

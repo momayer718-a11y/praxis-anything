@@ -37,20 +37,20 @@ def counts(rows):
     )
 
 
-def by_group(index, tasks):
+def by_group(index, tasks, *, labels=ARMS, collect=counts):
     arms, data = {}, {}
-    for arm in ARMS:
-        series = [[index[(i, k, arm)] for k in tasks] for i in (1, 2, 3)]
+    for arm in labels:
+        series = [[index[(i, k, arm)] for k in tasks] for i in range(1, len(labels) + 1)]
         per_task = list(zip(*series, strict=True))
         elapsed = sum(median(r["wall_ms"] for r in reps) for reps in per_task)
         data[arm] = [r for group in series for r in group]
         arms[arm] = dict(
-            orders=[counts(group) for group in series],
+            orders=[collect(group) for group in series],
             median_sum_s=round(elapsed / 1000, 6),
             pass_variations=sum(len({r["passed"] for r in reps}) > 1 for reps in per_task),
         )
     comparisons = {}
-    for base, arm in combinations(ARMS, 2):
+    for base, arm in combinations(labels, 2):
         pairs = list(zip(data[base], data[arm], strict=True))
         diff = contrast(pairs)
         diff["both_passed"] = sum(a["passed"] and b["passed"] for a, b in pairs)
@@ -85,21 +85,24 @@ def summarize(files):
             for name, seeds in GROUPS.items()}
 
 
-def check(doc):
-    """Check the per-order arithmetic, pair counts and overlapping size tiers."""
-    assert doc["schema"] == 1 and doc["orders"] == 3 and doc["questions"] == 30
+def check_groups(doc, *, labels, old, partitions, row_check=None):
+    """Check paired studies with a regression set and three parts of eight new tasks."""
+    n = len(labels)
+    assert n in (3, 4) and len(partitions) == 3
+    assert doc["schema"] == 1 and doc["orders"] == n and doc["questions"] == old + 24
     assert set(doc["results"]) == set(doc["models"]) == {"qwen3_4b", "qwen25_15b"}
     attempts = 0
     for groups in doc["results"].values():
-        assert set(groups) == set(GROUPS)
+        regression = "old" + str(old)
+        assert set(groups) == {regression, "new24", *partitions}
         for name, case in groups.items():
-            size = {"old6": 6, "new24": 24}.get(name, 8)
-            assert case["questions"] == size and set(case["arms"]) == set(ARMS)
-            if name in ("old6", "new24"):
-                attempts += size * 9
+            size = {regression: old, "new24": 24}.get(name, 8)
+            assert case["questions"] == size and set(case["arms"]) == set(labels)
+            if name in (regression, "new24"):
+                attempts += size * n * n
             totals = {}
             for label, arm in case["arms"].items():
-                assert len(arm["orders"]) == 3
+                assert len(arm["orders"]) == n
                 assert type(arm["pass_variations"]) is int and 0 <= arm["pass_variations"] <= size
                 for i, row in enumerate(arm["orders"]):
                     assert all(type(v) is int and v >= 0 for k, v in row.items() if k != "wall_s")
@@ -110,31 +113,31 @@ def check(doc):
                     assert row["output"] >= row["turns"] and row["input"] >= row["turns"]
                     assert row["output"] < row["fresh"] <= row["logical"]
                     assert type(row["wall_s"]) in (float, int) and isfinite(row["wall_s"]) and row["wall_s"] > 0
+                    if row_check:
+                        row_check(label, row, size)
                     if name == "new24":
                         for k, value in row.items():
-                            split = [groups[t]["arms"][label]["orders"][i][k]
-                                     for t in ("small8", "medium8", "large8")]
+                            split = [groups[t]["arms"][label]["orders"][i][k] for t in partitions]
                             assert abs(sum(split) - value) <= 0.000003
                 totals[label] = {k: sum(row[k] for row in arm["orders"])
                                  for k in ("passed", "logical", "fresh", "wall_s", "input", "output")}
-                assert 0 < arm["median_sum_s"] <= totals[label]["wall_s"] / 2 + 0.000003
+                assert 0 < arm["median_sum_s"] <= totals[label]["wall_s"] / (n - 1) + 0.000003
                 if name == "new24":
                     for k in ("median_sum_s", "pass_variations"):
-                        parts = [groups[t]["arms"][label][k] for t in ("small8", "medium8", "large8")]
+                        parts = [groups[t]["arms"][label][k] for t in partitions]
                         assert abs(arm[k] - sum(parts)) <= 0.000003
                 if arm["pass_variations"] == 0:
                     assert len({row["passed"] for row in arm["orders"]}) == 1
-            assert len(case["comparisons"]) == 3
-            for left, right in combinations(ARMS, 2):
+            assert len(case["comparisons"]) == n * (n - 1) // 2
+            for left, right in combinations(labels, 2):
                 pair = right + "_vs_" + left
                 d = case["comparisons"][pair]
                 x, y = totals[left], totals[right]
-                assert d["n"] == 3 * size
+                assert d["n"] == n * size
                 for k in ("n", "gains", "losses", "both_passed", "faster", "fewer_tokens"):
                     assert type(d[k]) is int and 0 <= d[k] <= d["n"]
                     if name == "new24":
-                        assert d[k] == sum(groups[t]["comparisons"][pair][k]
-                                           for t in ("small8", "medium8", "large8"))
+                        assert d[k] == sum(groups[t]["comparisons"][pair][k] for t in partitions)
                 assert 0 <= d["both_passed"] <= min(x["passed"], y["passed"])
                 assert d["both_passed"] + d["gains"] == y["passed"]
                 assert d["both_passed"] + d["losses"] == x["passed"]
@@ -144,8 +147,12 @@ def check(doc):
                                  ("input", "prompt_drop"), ("output", "output_drop"),
                                  ("wall_s", "latency_drop")):
                     assert abs(100 * (1 - y[k] / x[k]) - d[field]) <= .0051
-    assert attempts == doc["episode_count"] == 540
+    assert attempts == doc["episode_count"] == 2 * (24 + old) * n * n
     return attempts
+
+
+def check(doc):
+    return check_groups(doc, labels=ARMS, old=6, partitions=("small8", "medium8", "large8"))
 
 
 if __name__ == "__main__":

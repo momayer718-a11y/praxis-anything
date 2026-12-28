@@ -212,6 +212,46 @@ def per_pass(arm, score):
     )
 
 
+def overview(primary, deferred, candidates):
+    """Key comparisons use matched sets. Do not pool their denominators."""
+    from candidate_summary import check as check_candidates
+    from defer_summary import check as check_deferred
+
+    n = check(primary) + check_deferred(deferred) + check_candidates(candidates)
+    assert primary["models"] == deferred["models"] == candidates["models"]
+    assert primary["binary_sha256"] == deferred["binary_sha256"]
+    rows = []
+
+    def add(study, model, questions, arms, before, after):
+        left, right = arms[before]["orders"], arms[after]["orders"]
+        assert len(left) == len(right)
+
+        def total(items, key):
+            return sum(item[key] for item in items)
+
+        def paired(key):
+            return f"{total(left, key) / len(left):g}->{total(right, key) / len(right):g}"
+
+        def saved(key):
+            return round(100 * (1 - total(right, key) / total(left, key)), 2)
+
+        gain = 100 * (total(right, "passed") - total(left, "passed")) / (questions * len(left))
+        rows.append((study, model, before, after, questions, len(left), paired("passed"),
+                     paired("strict"), round(gain, 2), saved("logical"), saved("fresh"), saved("wall_s")))
+
+    for study, base in (("window", "static"), ("reminder_fair", "manual"), ("reminder_independent", "manual")):
+        for model, x in primary["studies"][study]["models"].items():
+            add(study, model, PLAN[study][0], x["arms"], base, "auto")
+    for study, data, before, after in (
+        ("miss_notice", deferred, "prior", "fixed"),
+        ("miss_advice", deferred, "fixed", "auto"),
+        ("large_json", candidates, "guided", "auto"),
+    ):
+        for model, x in data["results"].items():
+            add(study, model, 24, x["new24"]["arms"], before, after)
+    return n, rows
+
+
 def report(doc, costs):
     if costs:
         print("Study\tModel\tPolicy\tScore\tPasses\tAttempts\tLogical/pass\tFresh/pass\tSeconds/pass")
@@ -243,14 +283,25 @@ if __name__ == "__main__":
     out = parser.add_mutually_exclusive_group()
     out.add_argument("--table", action="store_true", help="tab-separated paired changes")
     out.add_argument("--per-pass", action="store_true", help="cost per pass under both scoring rules")
+    out.add_argument("--overview", action="store_true", help="check all three adjacent reports and show key comparisons")
     args = parser.parse_args()
     if not __debug__:
         parser.error("assertions must be enabled")
     summary = json.loads(args.file.read_text(encoding="utf-8"))
-    count = check(summary)
-    if args.table or args.per_pass:
-        report(summary, args.per_pass)
+    if args.overview:
+        def companion(name):
+            return json.loads(args.file.with_name(name + "-routing.json").read_text(encoding="utf-8"))
+
+        count, rows = overview(summary, companion("deferred"), companion("candidate"))
+        print("Study\tModel\tFrom\tTo\tQuestions\tOrders\tMean passes\tMean bare passes\tGain (pp)"
+              "\tLogical saved %\tFresh saved %\tTime saved %")
+        for row in rows:
+            print(*row, sep="\t")
+    else:
+        count = check(summary)
+        if args.table or args.per_pass:
+            report(summary, args.per_pass)
     print(
         "Validated aggregate arithmetic for", count, "attempts",
-        file=sys.stderr if args.table or args.per_pass else sys.stdout,
+        file=sys.stderr if args.table or args.per_pass or args.overview else sys.stdout,
     )

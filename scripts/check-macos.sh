@@ -40,5 +40,8 @@ python3 -B tests/route_lab/large_inputs.py --binary "$binary"
 python3 -B tests/route_lab/controlled.py --suite candidates --binary "$binary" --folder "$PWD"
 python3 -B tests/route_lab/defer_inputs.py --binary "$binary"
 python3 -B tests/route_lab/defer_summary.py --check docs/deferred-routing.json
+python3 -B tests/route_lab/candidate_summary.py --check docs/candidate-routing.json
+python3 -B tests/route_lab/test_candidate_results.py
+python3 -B tests/route_lab/check_results.py --overview
 python3 -B tests/route_lab/check_results.py
 python3 -B tests/route_lab/test_results.py
