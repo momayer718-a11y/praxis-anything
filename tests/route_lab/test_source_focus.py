@@ -44,12 +44,16 @@ class NamedFunctionTests(unittest.TestCase):
                     self.assertEqual(result["ranges"]["a.py"], [(1, 1), (10, 11)])
 
     def test_unicode_identifier_is_not_a_private_constant(self):
-        source = "_DEFAULT = 4\n" + "\n" * 20 + "def read_value(π_DEFAULT):\n    return π_DEFAULT\n"
-        question = {"goal": "What does read_value() return?", "files": {"a.py": source}}
-        for policy in ("symbol", "auto"):
-            with self.subTest(policy=policy):
-                result = source_route.prepare(question, policy)
-                self.assertEqual(result["ranges"]["a.py"], [(22, 23)])
+        for name in ("π_DEFAULT", "cafe\u0301_DEFAULT", "cafe\u00b7_DEFAULT", "_DEFAULT\u0301"):
+            self.assertTrue(name.isidentifier())
+            source = "_DEFAULT = 4\n" + "\n" * 20 + f"def read_value({name}):\n    return {name}\n"
+            question = {"goal": "What does read_value() return?", "files": {"a.py": source}}
+            for policy in ("symbol", "auto"):
+                with self.subTest(name=name, policy=policy):
+                    result = source_route.prepare(question, policy)
+                    self.assertEqual(result["ranges"]["a.py"], [(22, 23)])
+            self.assertEqual(source_focus.select(question["goal"], question["files"])["a.py"],
+                             [(22, 23)])
 
     def test_shared_terms_are_not_locators(self):
         many = "    # result, status, exit_code and stderr are ordinary properties\n" * 140

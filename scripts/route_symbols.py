@@ -12,6 +12,17 @@ _BRANCH = re.compile(r"^(?:if|elif|else|except|match|case|while|for|catch)\b|=>"
 _REF = re.compile(r"\b(?:_*[A-Z]\w*|[a-z_]\w*(?=\s*\())")
 
 
+def _references(text):
+    # A combining mark can continue an identifier even when \b matches beside it.
+    for match in _REF.finditer(text):
+        start, end = match.span()
+        if start and ("a" + text[start - 1]).isidentifier():
+            continue
+        if end < len(text) and ("a" + text[end]).isidentifier():
+            continue
+        yield match[0]
+
+
 def _hits(goal, files, rows, items):
     # A quoted diagnostic should match as a phrase, not a bag of common words.
     goal = goal.translate(str.maketrans("“”‘’", '""' + "''"))
@@ -126,7 +137,7 @@ def select(goal: str, files: dict[str, str]) -> dict[str, list[tuple[int, int]]]
             ref
             for p, spans in current.items()
             for a, b in spans
-            for ref in _REF.findall("\n".join(lines[p][a - 1 : b]))
+            for ref in _references("\n".join(lines[p][a - 1 : b]))
         }
         current = {}
         for p, items in blocks.items():
@@ -250,7 +261,7 @@ def symbol(goal, files):
         return adaptive(goal, files)
     primary = [(a, b) for a, b, _ in explicit]
     code = "\n".join("\n".join(rows[a - 1 : b]) for a, b in primary)
-    refs = set(_REF.findall(code))
+    refs = set(_references(code))
     include = list(primary)
     for a, b, name in blocks:
         if name not in refs or name in names or b - a >= 40:
