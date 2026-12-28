@@ -32,3 +32,4 @@ python3 -B tests/route_lab/test_mixed_grade.py
 python3 -B tests/route_lab/test_position.py
 python3 -B tests/route_lab/test_window.py
 python3 -B tests/route_lab/test_prompt_order.py
+python3 -B tests/route_lab/test_guidance.py

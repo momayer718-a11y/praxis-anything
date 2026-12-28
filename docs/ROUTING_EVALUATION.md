@@ -41,6 +41,11 @@ gives the planner access to the same selection operation and counts initial
 and failed calls towards two native calls. It also removes the exact byte
 count from the size warning. No selector sees a question ID, answer key or
 reference pointer.
+
+The [planning prompt checks](ROUTING_CONTROLS.md#reproduce-the-planning-examples)
+also test a legal request example and an answer reminder. These help
+distinguish errors in using the tool interface from errors in the final
+answer. They leave the scoring rule and file permissions unchanged.
 Every question occupies each arm position once over three different orders.
 The second model keeps the first position fixed and swaps the remaining two
 for each rotation. Repetitions measure variability, not additional tasks.

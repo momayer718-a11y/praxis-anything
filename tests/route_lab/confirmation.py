@@ -82,7 +82,7 @@ def precheck(binary, root, work):
             assert ev["text"] == item["raw"]
         else:
             assert ev == reference, item["kind"]
-    print("80 questions and independent references checked, 16 new unique receipt hashes")
+    print(len(work), "questions and independent references checked")
 
 
 def schedule(work, order, mirror):

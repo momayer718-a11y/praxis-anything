@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import confirmation
 import fair_host
+import guidance
 import mixed_grade
 import mixed_host
 import mixed_inputs
@@ -37,6 +38,19 @@ def inputs(suite):
 
 def workload(suite, folder):
     suite = getattr(suite, "original", suite)
+    if getattr(suite, "independent", False):
+        import guidance_inputs
+
+        tasks = list(guidance_inputs.tasks(folder))
+        assert len(tasks) == len({x["kind"] for x in tasks}) == 24
+        assert Counter(x["block"] for x in tasks) == {i: 6 for i in range(1, 5)}
+        assert len({x["sha256"] for x in tasks}) == 24
+        for item in tasks:
+            assert item["kind"].startswith("guide-")
+            assert item["ext"] in ("json", "jsonl", "ndjson", "log", "txt", "md")
+            assert item["sha256"] == sha(item["raw"].encode())
+        return tasks
+    suite = getattr(suite, "scoring", suite)
     if suite is not fair_host:
         bank = inputs(suite)
         tasks = [dict(item, ext="json") for item in bank.tasks(folder)]
@@ -124,7 +138,8 @@ def preflight(suite, work, binary, folder, root):
     if hasattr(suite, "original"):
         preflight(suite.original, work, binary, folder, root)
         return
-    if suite is fair_host:
+    equal_native = getattr(suite, "scoring", suite) is fair_host
+    if equal_native:
         confirmation.precheck(binary, root, work)
     elif suite is not window_host:
         rejected = []
@@ -143,7 +158,7 @@ def preflight(suite, work, binary, folder, root):
         auto = hosts["auto"]
         ev = auto.invoke(binary, path, "--hint", goal)
         initial[ev.get("route") or ev.get("reason") or ev.get("error")] += 1
-        if suite is fair_host:
+        if equal_native:
             manual = hosts["manual"]
             other = manual.invoke(binary, path, "--query", compact({"op": "focus"}))
             assert fingerprint(other) == fingerprint(ev)
@@ -183,6 +198,7 @@ def run(suite, binary, root, item, arm, order, mirror, model):
     if hasattr(suite, "original"):
         row["reordered"] = host.reordered
         suite = suite.original
+    suite = getattr(suite, "scoring", suite)
     row.update(grade(suite, item, row))
     if suite is fair_host:
         row.update(native_calls=host.meter.calls, budget=host.events)
@@ -219,6 +235,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     suites = {
         "fair": fair_host,
+        "independent": fair_host,
         "mixed": mixed_host,
         "position": position_host,
         "window": window_host,
@@ -232,6 +249,12 @@ def main():
     ap.add_argument("--order", type=int, default=1)
     ap.add_argument("--mirror", action="store_true")
     ap.add_argument(
+        "--guidance",
+        choices=guidance.MODES,
+        default="plain",
+        help="Test a planning example and an optional answer reminder on fair or independent.",
+    )
+    ap.add_argument(
         "--prompt-order",
         action="store_true",
         help="Compare identical messages in two orders on fair or window.",
@@ -240,9 +263,13 @@ def main():
     opts = ap.parse_args()
     suite = suites[opts.suite]
     if opts.prompt_order:
-        if opts.suite not in ("fair", "window"):
-            ap.error("--prompt-order applies to fair or window")
+        if opts.suite not in ("fair", "window") or opts.guidance != "plain":
+            ap.error("--prompt-order requires fair or window without added guidance")
         suite = prompt_order.comparison(suite)
+    elif suite is fair_host:
+        suite = guidance.comparison(opts.guidance, independent=opts.suite == "independent")
+    elif opts.guidance != "plain":
+        ap.error("--guidance applies to fair or independent")
     if not __debug__ or opts.order not in range(1, len(suite.ARMS) + 1):
         ap.error("use assertions and one of the balanced orders for this suite")
     if bool(opts.model) != bool(opts.out):

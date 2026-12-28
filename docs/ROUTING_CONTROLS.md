@@ -15,6 +15,8 @@ local, four-bit MLX builds. Nothing here changes a client profile.
 | window | 36 | model plan, size alone, task and size | 3 | 2 |
 | fair with `--prompt-order` | same 80 | request first, evidence first | 2 | 2 |
 | window with `--prompt-order` | same 36 | request first, evidence first | 2 | 2 |
+| fair with `--guidance` | same 80 | model plan, task prefetch | 2 per prompt | 2 |
+| independent | 24 | model plan, task prefetch | 2 per prompt | 2 |
 
 The 80-question control reuses the standalone inputs. The three smaller
 sets have separate inputs. The two four-way comparisons use all four
@@ -55,6 +57,24 @@ swaps the order for every question. Each order shuffles the tasks.
   contents, roles and budgets identical. A failed prefetch keeps the
   planning conversation unchanged. Subsequent choices may differ. This
   diagnostic reuses the 80 and 36 questions. It adds no independent tasks.
+- **Planning example.** After observing failures in the first fair order,
+  we tested whether a clearer tool request would help. The example tells
+  a planner that the file is already bound and shows the valid request
+  `{"op":"focus"}`. Both policies see it if they need an initial tool
+  decision. A successful prefetch skips that decision.
+- **Answer reminder.** This keeps the same planning example and appends
+  a short JSON reminder to complete tool results. The extra sentence is
+  charged to the prompt. There is no repair pass or relaxed parser.
+
+The independent set tests the plain, example and reminder prompts on the
+same 24 new questions. The earlier set reuses its original fair runs for
+the plain condition. The two prompt variants were fixed before reviewing
+the independent questions. The new inputs came from public revision
+`a8baa96`. They comprise 18 command receipts, three source files for
+first-line searches and three short excerpts. Twelve questions are in
+English and twelve in Chinese. One duplicate receipt was replaced before
+inference. The final 24 input digests are disjoint from all 184 distinct
+inputs in the preceding studies. Source files can recur in different views.
 
 The model sees the same menu within a comparison. Selection never receives
 a task ID, a reference path or an expected answer. All fixtures in these
@@ -162,3 +182,36 @@ for suite in fair window; do
   python3 -B "$T/replicates.py" "${logs[@]}"
 done
 ~~~
+
+### Reproduce the planning examples
+
+First freeze the new public inputs from a checkout with the pinned history.
+The driver checks the fixed manifest and recomputes answers from input bytes.
+Use fresh output paths for each model. Run the ordinary fair comparison
+above for its plain condition. Keep the first request before the evidence
+in all these runs.
+
+~~~sh
+python3 -B "$T/guidance_inputs.py" "$BIN" "$RUN/independent"
+python3 -B "$T/guidance_inputs.py" --check "$RUN/independent"
+for suite in fair independent; do
+  folder="$RUN/independent"
+  if [[ "$suite" == fair ]]; then folder="$RUN"; fi
+  for mode in plain example reminder; do
+    if [[ "$suite" == fair && "$mode" == plain ]]; then continue; fi
+    driver=(python3 -B "$T/controlled.py" --suite "$suite" --guidance "$mode" --binary "$BIN" --folder "$folder")
+    logs=()
+    for i in 1 2; do
+      path="$RUN/$LABEL-$suite-$mode-$i.jsonl"
+      "${driver[@]}" --model "$MODEL" --order "$i" "${mirror[@]}" --out "$path"
+      logs+=("$path")
+    done
+    "${driver[@]}" --replay "${logs[@]}"
+    python3 -B "$T/replicates.py" "${logs[@]}"
+  done
+done
+~~~
+
+For timing comparisons alternate model and prompt order between rotations.
+Compare the two policies within each condition. Absolute elapsed time
+across separately run prompts can also reflect changes in machine load.
