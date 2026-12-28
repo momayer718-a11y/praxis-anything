@@ -5,6 +5,13 @@ a count or a literal. A host may also grant broader reads such as a short
 file or a sample. If neither works, the model plans the next request.
 Keep a working query when it already returns exactly what is needed.
 
+For the incremental effect of the question itself, see the
+[comparison with a size-only policy](ROUTING_CONTROLS.md#does-the-task-add-value-over-file-size-alone).
+On 36 new receipts it changed ten initial reads, gained six and seven
+passes on the two models and saved about 5.5% of fresh tokens. The
+larger savings against a model that must plan its own read include
+the effect of skipping a model turn.
+
 ## Standalone benchmark
 
 The packaged executable from `9435f7f` ran on public fixtures based on
@@ -149,6 +156,35 @@ On four repeated questions from the main set, 4B improved from 2 to 4.
 The 1.5B model saw sufficient evidence on all four with the helper and
 still passed none. These two comparisons ran in three orders, accounting
 for 288 and 72 attempts. The shared-tool study above accounts for 128.
+
+### Equal native call limits
+
+We ran 640 more attempts on the same 80 questions, in two orders. Both
+policies could use `focus` with a limit of two CLI calls including failures
+and prefetch. The planning prompt disclosed no exact file size. Call and
+token counts below are per order. Times are actual totals for both orders.
+
+| Model | Policy | Passed | CLI calls | Model turns | Logical | Fresh | Total seconds |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 4B | manual | 54/80 | 114 | 194 | 62,414 | 33,035 | 492.18 |
+| 4B | auto | 74/80 | 91 | 86 | 26,284 | 24,970 | 391.70 |
+| 1.5B | manual | 2/80 | 109 | 189 | 58,427 | 28,374 | 248.44 |
+| 1.5B | auto | 27/80 | 91 | 89 | 29,272 | 26,640 | 213.87 |
+
+The 4B model gained 23 passes and lost three. Logical tokens fell 57.89%,
+fresh tokens fell 24.41% and time fell 20.42%. Both policies passed 51
+of the same questions, taking 14.39% less time on those with prefetch.
+On the 16 held-out files, passes rose from 7 to 14.
+
+The 1.5B model gained 27 passes and lost two. Logical tokens fell 49.90%,
+fresh tokens fell 6.11% and time fell 13.92%. Its two policies had no
+common passes. The planner's low score deserves scrutiny. In the first
+order, 47 questions accounted for 86 rejected requests. Of these, 79
+were read requests with extra fields and seven were malformed focus
+requests. On 32 questions it repeated the same invalid request twice.
+The automatic policy still ended 37 questions without a usable answer
+object. Both models used a well-formed focus request only on the second
+step, never on the first. This motivated the planning example control.
 
 ## Earlier local preview experiment
 

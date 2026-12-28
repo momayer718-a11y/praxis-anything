@@ -86,12 +86,19 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
 - [First match](docs/FIRST_MATCH.md) returns one line and an absolute byte offset.
 - [Evidence routing](docs/ROUTING.md) covers typed projections, JSON and JSONL
   counts, hints, optional host adapters and disclosure limits.
+- [Try two first reads](docs/ROUTING.md#compare-two-authorized-first-reads)
+  on a generated Markdown outline with no model or client configuration.
 - [Batch bindings](docs/BATCH_INPUTS.md) pass selected JSON strings between
   jobs. A successful MCP batch can omit selected stdout text on request.
 - [Local model measurements](docs/ROUTING_EVALUATION.md) describe the
   controls, costs, coverage failures and standalone reproduction steps.
 - [Controlled comparisons](docs/ROUTING_CONTROLS.md) let the planner request
   the same automatic query and charge every native call to a two-read budget.
+
+In a [36-question receipt test](docs/ROUTING_CONTROLS.md#does-the-task-add-value-over-file-size-alone),
+using the task as well as file size raised passes from 20 to 26 on a local
+4B model and from 8 to 15 on a 1.5B model. Both processed about 5.5% fewer
+tokens after prefix reuse. These results cover individual file questions.
 
 This is not an OS sandbox. Run only commands you authorize as your local user;
 checking the working directory does not restrict filesystem access, and a

@@ -18,7 +18,7 @@ local, four-bit MLX builds. Nothing here changes a client profile.
 | fair with `--guidance` | same 80 | model plan, task prefetch | 2 per prompt | 2 |
 | independent | 24 | model plan, task prefetch | 2 per prompt | 2 |
 
-The 80-question control reuses the standalone inputs. The three smaller
+The 80-question control reuses the standalone inputs. The four smaller
 sets have separate inputs. The two four-way comparisons use all four
 positions and all ordered adjacent pairs within each question. The
 three-way comparison uses balanced rotations. The two-way comparison
@@ -104,6 +104,144 @@ from either count. A common limit on calls does not equalize bytes read,
 bytes returned, parsing work or inference time. For example, a window
 can return up to 1,024 serialized bytes and a whole-read response up
 to 4,096 bytes.
+
+## Results on mixed questions
+
+Each model ran the 24 questions four times with all four policies, for
+768 attempts. The first conservative selector initiated a useful read on
+only five inputs and deferred 19. On every deferral, both it and the
+planner saw the same prompt and produced the same replies. The values
+below compare the selector to model planning. Pass counts and tokens
+are per order. Elapsed changes include all four orders and failures.
+
+| Model | Planner → selector | Both ends | Sample and focus | Logical saved | Fresh saved | Total time saved |
+|---|---|---:|---:|---:|---:|---:|
+| 4B | 13 → 14 of 24 | 8 | 10 | 13.49% | 9.39% | 8.88% |
+| 1.5B | 7 → 6 of 24 | 3 | 7 | 10.81% | 4.77% | 0.89% |
+
+Always returning both ends was cheaper. For 4B the selector used
+11,065 fresh tokens against 7,934 for both ends and gained six passes.
+For 1.5B it used 9,962 against 8,476 and gained three. The number of
+reads allowed differed by policy. No arm passed any of the four
+middle-row questions. This motivated testing explicit position and
+length support on different inputs with the same two-read limit.
+
+### Explicit positions
+
+On 32 new receipts, all four policies paid for the initial operation
+within a two-read limit. The revised selector changed the initial
+conversation on 14 of the 32 questions compared with planning. It
+deferred 18. All four orders yielded the same grades and tokens,
+giving 1,024 attempts. Savings compare the revised selector to the
+planner. Negative savings mean extra work.
+
+| Model | Plan | Both ends | Conservative | Revised | Logical saved | Fresh saved | Total time saved |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4B | 17 | 15 | 19 | 22 | 25.97% | 13.01% | 14.38% |
+| 1.5B | 1 | 8 | 5 | 11 | 16.51% | −2.27% | 5.98% |
+
+The winning policy depended on the question. On the 16 questions
+about the first, last or both entries, fixed endpoint reads beat
+revised selection 15 to 10 for 4B and 8 to 4 for 1.5B. On the other
+16 questions, fixed endpoint reads passed none. The revised selector
+passed 12 and 7. On the four questions about a unique middle entry,
+it passed 2 and 1, respectively. One 4B regression came from recognizing
+only the last item in a request for both the opening and closing headings.
+The subsequent adapter defers that partial match to a broader policy
+only if the host has explicitly authorized it.
+
+Relative to fixed endpoint reads the revised selector lost five
+previously passing questions on each model. It took 14.88% longer on
+4B and 4.46% longer on 1.5B. Its fresh usage rose 10.60% and fell
+4.11%, respectively.
+
+### Does the task add value over file size alone?
+
+The last 36-receipt comparison used a new, balanced set of synthetic
+sources. It included 12 receipts per size tier, with six questions in
+each language per tier. The three policies ran in three rotations on
+both models, for 648 attempts. The static policy returned either a
+whole short file or a bounded view. The task policy tried an explicit
+position or metadata request before the same size-based fallback.
+
+| Model | Policy | Passed | Bare JSON passes | Logical | Fresh | Total seconds |
+|---|---|---:|---:|---:|---:|---:|
+| 4B | Planner | 7/36 | 7 | 37,010 | 19,882 | 467.30 |
+| 4B | Size | 20/36 | 20 | 19,701 | 17,803 | 384.01 |
+| 4B | Task and size | 26/36 | 26 | 18,257 | 16,830 | 366.96 |
+| 1.5B | Planner | 2/36 | 2 | 26,076 | 14,249 | 150.56 |
+| 1.5B | Size | 8/36 | 2 | 17,437 | 17,437 | 159.48 |
+| 1.5B | Task and size | 15/36 | 6 | 16,460 | 16,460 | 155.65 |
+
+Passes and tokens are per order. Times sum all three orders. Compared
+with size alone, 4B gained six passes and 1.5B gained seven, with zero
+losses. Logical tokens fell 7.33% and 5.60%, fresh tokens fell 5.47%
+and 5.60%, and total time fell 4.44% and 2.40%. Median-based time fell
+4.07% and 2.98%. Across the three orders, 4B saved 4.30%, 4.47% and
+4.58% of time. The 1.5B model saved −2.93%, 6.50% and 3.65%.
+Against model planning it took 3.38% longer and used 15.52% more fresh
+tokens. It passed 15 new questions and lost both planner successes.
+
+Only ten initial responses changed. They covered four explicit ordinals,
+two middle entries, two metadata requests, one last entry and one pair.
+On these ten questions, 4B went from 4 to 10 passes and 1.5B from 2
+to 9. Fresh use fell 20.60% and 20.18% on that subset. The other 26
+questions had identical prompts, replies and tokens within each model.
+Their total time still rose by 0.31% and 6.19%. Small differences in
+elapsed time can arise even when the observed model conversation matches.
+
+The following breakdown uses 12 receipts per tier and the same size
+baseline throughout. Fresh tokens are per rotation. Seconds include
+all three rotations. The largest files account for most of the time
+savings. These tiers contain different tasks, so the result does not
+establish a latency threshold.
+
+| Model | Raw bytes | Passes | Fresh tokens | Seconds | Time saved |
+|---|---|---|---|---|---:|
+| 4B | ≤512 | 5 → 8 | 5,269 → 4,963 | 114.39 → 114.72 | −0.29% |
+| 4B | 513–4,096 | 7 → 8 | 6,619 → 6,412 | 129.06 → 127.27 | 1.39% |
+| 4B | >4,096 | 8 → 10 | 5,915 → 5,455 | 140.56 → 124.97 | 11.09% |
+| 1.5B | ≤512 | 3 → 6 | 5,491 → 5,190 | 52.31 → 52.41 | −0.20% |
+| 1.5B | 513–4,096 | 0 → 1 | 5,940 → 5,689 | 50.95 → 55.31 | −8.55% |
+| 1.5B | >4,096 | 5 → 8 | 6,006 → 5,581 | 56.22 → 47.92 | 14.75% |
+
+The [host example](ROUTING.md#compare-two-authorized-first-reads)
+exposes the two policies as `size` and `task`. To compare all 72
+initial reads against the study driver without an inference run, use
+`python3 -B tests/route_lab/test_window_adapter.py target/release/praxis-next`.
+This checks the evidence and its presentation before the study adds the
+remaining-read message.
+
+### Where to put the evidence
+
+Swapping the two initial user messages changed 74 of the 80 first
+prompts on the fair set and all 36 on the window set. The other six
+started with the same planning prompt. The two rotations reproduced
+the same grades for each layout across 928 attempts. In the table the
+request comes first on the left and evidence comes first on the right.
+Only the content order changes. The initial read stays the same.
+
+| Set | Model | Passed | Bare JSON passes | Logical saved | Fresh saved | Total time saved |
+|---|---|---:|---:|---:|---:|---:|
+| Fair, 80 | 4B | 74 → 71 | 74 → 71 | 0.01% | 0.01% | −0.42% |
+| Fair, 80 | 1.5B | 27 → 37 | 25 → 23 | 4.52% | 3.54% | 12.91% |
+| Window, 36 | 4B | 26 → 26 | 26 → 26 | 12.84% | 5.45% | 6.02% |
+| Window, 36 | 1.5B | 15 → 12 | 6 → 4 | 1.06% | 1.06% | 3.86% |
+
+On the fair set with 4B, one answer improved and four regressed. With 1.5B, 17
+improved and seven regressed. The latter model finished without a
+usable object on 15 questions, down from 37. Passes that depended on
+stripping a JSON fence rose from two to 14. Requiring bare JSON reversed
+the direction of the change. The 1.5B model generated 29.37% fewer
+output tokens in total. On the 20 questions both layouts passed it
+took 14.10% longer. This subset is selected after observing outcomes.
+
+On the window set the 4B model made three fewer follow-up reads.
+Evidence coverage fell from 33 to 31. Two answers improved and two
+regressed. On 1.5B, four improved and seven regressed. Among the eight
+questions both layouts passed it took 10.31% longer. The placement
+effect depended on the model, task set and permitted response format.
+The default workflow keeps the request first.
 
 ## Run locally
 
