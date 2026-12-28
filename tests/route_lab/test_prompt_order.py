@@ -41,13 +41,14 @@ class PromptOrder(unittest.TestCase):
 
         def schedule(items, order, mirror):
             for i, question in enumerate(items):
-                if i == 0 and order == 2:
+                if i == 0 and order in replacements:
                     question = dict(question, block=2)
                 for offset in (0, 1, 3, 2):
                     yield question, arms[(i + order + offset + int(mirror)) % 4]
 
-        with self.assertRaises(AssertionError):
-            balanced(SimpleNamespace(ARMS=arms, schedule=schedule), work)
+        for replacements in ((2,), (1, 2, 3, 4)):
+            with self.subTest(replacements=replacements), self.assertRaises(AssertionError):
+                balanced(SimpleNamespace(ARMS=arms, schedule=schedule), work)
 
     def test_reorders_the_same_strings_once(self):
         for parent in (fair_host, window_host):
