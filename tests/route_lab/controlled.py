@@ -17,6 +17,7 @@ import mixed_host
 import mixed_inputs
 import position_host
 import prompt_order
+import public_host
 import signature_host
 import window_host
 from engineering import episode
@@ -28,6 +29,10 @@ from transcript import RecordTurns, ReplayTurns, check_turns, fingerprint
 
 
 def inputs(suite):
+    if suite is public_host:
+        import public_inputs
+
+        return public_inputs
     if suite is window_host:
         import field_inputs
 
@@ -100,12 +105,13 @@ def workload(suite, folder):
     if suite is not fair_host:
         bank = inputs(suite)
         tasks = [dict(item, ext="json") for item in bank.tasks(folder)]
-        extras = [] if suite is window_host else list(bank.extra(folder))
-        count = {mixed_host: 24, position_host: 32, window_host: 36}[suite]
-        assert len(extras) == (0 if suite is window_host else 16)
+        has_extras = suite in (mixed_host, position_host)
+        extras = list(bank.extra(folder)) if has_extras else []
+        count = {mixed_host: 24, position_host: 32, window_host: 36, public_host: 24}[suite]
+        assert len(extras) == (16 if has_extras else 0)
         assert len(tasks) == len({x["sha256"] for x in tasks}) == count
         assert len({x["kind"] for x in tasks + extras}) == count + len(extras)
-        if suite is mixed_host:
+        if suite in (mixed_host, public_host):
             assert Counter(t["block"] for t in tasks) == {n: 4 for n in range(1, 7)}
         if suite in (mixed_host, window_host):
             assert Counter(
@@ -187,7 +193,7 @@ def preflight(suite, work, binary, folder, root):
     equal_native = getattr(suite, "scoring", suite) is fair_host
     if equal_native:
         confirmation.precheck(binary, root, work)
-    elif suite is not window_host:
+    elif suite in (mixed_host, position_host):
         rejected = []
         for item in inputs(suite).extra(folder):
             path = confirmation.write_input(root, dict(item, ext="json"))
@@ -206,6 +212,22 @@ def preflight(suite, work, binary, folder, root):
             assert sha(path.read_bytes()) == item["sha256"]
             continue
         assert len({host.menu(path, goal) for host in hosts.values()}) == 1
+        if suite is public_host:
+            # The two policies differ only in the first read. The task cannot
+            # influence the size baseline. Check that both menus can request it.
+            fixed = hosts["static"]
+            first = fixed.invoke(binary, path, "--hint", goal)
+            op = fixed.selection["op"]
+            assert op == ("read" if path.stat().st_size <= 512 else "window")
+            assert len(fixed.operations) == 1
+            for name in suite.ARMS:
+                peer = suite.Comparison(name)
+                other = peer.invoke(binary, path, "--query", compact({"op": op}))
+                if first.get("complete") is True:
+                    assert first == other and peer.present(other) == fixed.present(first)
+                else:
+                    assert peer.present(other) is None
+                assert peer.left == fixed.left == 1
         auto = hosts["auto"]
         ev = auto.invoke(binary, path, "--hint", goal)
         initial[ev.get("route") or ev.get("reason") or ev.get("error")] += 1
@@ -275,7 +297,7 @@ def run(suite, binary, root, item, arm, order, mirror, model):
             extra_read=host.trace,
             original_grade=mixed_grade.grade(item, row),
         )
-        if suite in (position_host, window_host):
+        if suite in (position_host, window_host, public_host):
             row["reads"] = host.operations
             assert len(host.operations) <= 2
     return row
@@ -305,6 +327,7 @@ def main():
         "independent": fair_host,
         "mixed": mixed_host,
         "position": position_host,
+        "public": public_host,
         "window": window_host,
     }
     ap.add_argument("--suite", choices=suites, required=True)
