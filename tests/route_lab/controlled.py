@@ -17,6 +17,7 @@ import mixed_host
 import mixed_inputs
 import position_host
 import prompt_order
+import signature_host
 import window_host
 from engineering import episode
 from fixtures import compact
@@ -40,6 +41,8 @@ def inputs(suite):
 
 def workload(suite, folder):
     suite = getattr(suite, "original", suite)
+    if suite is signature_host:
+        return [x for x in workload(candidate_host, folder) if x["block"] != 7]
     if suite is candidate_host:
         import defer_inputs
         import large_inputs
@@ -197,8 +200,8 @@ def preflight(suite, work, binary, folder, root):
         path = confirmation.write_input(root, item)
         goal = item["goal"]
         hosts = {arm: suite.Comparison(arm) for arm in suite.ARMS}
-        if suite is candidate_host:
-            ev = candidate_host.precheck(hosts, binary, path, goal)
+        if suite in (candidate_host, signature_host):
+            ev = suite.precheck(hosts, binary, path, goal)
             initial[ev.get("route") or ev.get("reason") or ev.get("error")] += 1
             assert sha(path.read_bytes()) == item["sha256"]
             continue
@@ -296,6 +299,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     suites = {
         "candidates": candidate_host,
+        "signature": signature_host,
         "defer": defer_host,
         "fair": fair_host,
         "independent": fair_host,
