@@ -18,6 +18,8 @@ decision = route_window.decision
 
 
 class Comparison(Position):
+    count_from_one = False
+
     def __init__(self, arm):
         if arm not in ARMS:
             raise ValueError("invalid arm")
@@ -52,7 +54,10 @@ class Comparison(Position):
         if mode == "--hint":
             if self.arm == "manual" or self.selection is not None or self.operations:
                 raise ValueError("unexpected prefetch")
-            plan = decision(value if self.arm == "auto" else None, path.stat().st_size)
+            plan = decision(
+                value if self.arm == "auto" else None, path.stat().st_size,
+                count_from_one=self.count_from_one,
+            )
             if plan["op"] == "pick":
                 self.operations.append({"mode": mode, "take": plan["take"]})
                 ev, _ = selector.receipt.fetch(path, plan["take"], subject=value, **ALLOWED)

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import candidate_host
 import confirmation
+import counting_host
 import defer_host
 import fair_host
 import guidance
@@ -46,6 +47,8 @@ def inputs(suite):
 
 def workload(suite, folder):
     suite = getattr(suite, "original", suite)
+    if suite is counting_host:
+        return [x for x in workload(public_host, folder) if x["block"] == 4]
     if suite is signature_host:
         return [x for x in workload(candidate_host, folder) if x["block"] != 7]
     if suite is candidate_host:
@@ -297,7 +300,7 @@ def run(suite, binary, root, item, arm, order, mirror, model):
             extra_read=host.trace,
             original_grade=mixed_grade.grade(item, row),
         )
-        if suite in (position_host, window_host, public_host):
+        if suite in (position_host, window_host, public_host, counting_host):
             row["reads"] = host.operations
             assert len(host.operations) <= 2
     return row
@@ -328,6 +331,7 @@ def main():
         "mixed": mixed_host,
         "position": position_host,
         "public": public_host,
+        "counting": counting_host,
         "window": window_host,
     }
     ap.add_argument("--suite", choices=suites, required=True)

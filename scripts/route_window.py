@@ -63,12 +63,15 @@ def supported_scope(task):
     )
 
 
-def decision(goal, size):
+def decision(goal, size, *, count_from_one=False):
     """Choose an operation for a complete, fully disclosable v2 receipt."""
     if type(size) is not int or size < 0:
         raise ValueError("expected the byte length of the approved input")
     if goal:
-        take = position.specific(goal)
+        if count_from_one is True and isinstance(goal, str) and "起数" in goal.split("{", 1)[0]:
+            take = position.counted_ordinal(goal)
+        else:
+            take = position.specific(goal)
         if take is not None:
             return {"op": "pick", "take": take}
     return {"op": "read" if size <= 512 else "window"}
@@ -81,6 +84,7 @@ def prefetch(
     task,
     *,
     policy="task",
+    count_from_one=False,
     allow_document=False,
     allow_item=False,
     allow_pair=False,
@@ -94,6 +98,8 @@ def prefetch(
     The caller must approve the question's scope and the stable, trusted receipt.
     Only the host sets policy. "task" prioritizes a specific lookup. "size"
     only uses the inline and window grants, even on a recognized question.
+    With the task policy, count_from_one also recognizes an explicit
+    Chinese counting origin followed or preceded by a single target.
     Inline and window each grant an explicit fallback for an unrecognized question.
     A window can include multiple rows even when a pair lookup is disabled.
     """
@@ -116,7 +122,7 @@ def prefetch(
             return missing("invalid_or_unavailable")
     except (OSError, ValueError, TypeError):
         return missing("invalid_or_unavailable")
-    plan = decision(task if policy == "task" else None, info.st_size)
+    plan = decision(task if policy == "task" else None, info.st_size, count_from_one=count_from_one)
     if plan["op"] == "pick":
         return receipt.fetch(
             path,

@@ -176,6 +176,44 @@ def specific(goal):
     return take
 
 
+# An explicit counting origin is distinct from a requested row. Only
+# recognize it as a complete clause, never as the start of a range.
+ORIGIN = re.compile(
+    r"(?:^|(?<=[，,。；;：:]))\s*从\s*(?:回执中\s*)?"
+    r"(?:(?:symbols|headings|lines|runs)\s*(?:的\s*)?)?"
+    r"第\s*[1一]\s*项\s*起数\s*(?=[，,。；;：:]|$)"
+)
+TARGET = re.compile(
+    r"第\s*[1-9][0-9]{0,3}\s*(?:项|条记录|个(?:声明|条目|标题))"
+    r"(?=$|[。，、,\s的？?])"
+)
+OTHER_TARGET = re.compile(
+    r"首|末|尾|中间|正中|逆|倒|下标|索引值|零基|零起|从|起数|排序|按(?!摘录顺序|回执顺序|原顺序)"
+    r"|筛|过滤|匹配|仅保留|只保留|满足|符合|不|排除|或|另外|下一|上一|几个|几项|后续"
+    r"|范围|到第|字段第|第[0-9]+项[和及与至到]|[0-9]+[至到~～-]"
+)
+
+
+def counted_ordinal(task):
+    """One Chinese counting clause and one unfiltered receipt position."""
+    body = plain(task)
+    if not body or len(ORIGIN.findall(body)) != 1:
+        return None
+    subjects = {k for k, pattern in edge.SUBJECTS.items() if re.search(pattern, body)}
+    subjects.update(re.findall(r"(?<![a-z_])(symbols|headings|lines|runs)(?![a-z_])", body))
+    if len(subjects) > 1:
+        return None
+    rest = ORIGIN.sub(" ", body).strip()
+    dense = rest.replace(" ", "")
+    if not TARGET.search(rest) or dense.count("第") != 1 or OTHER_TARGET.search(dense):
+        return None
+    number = focus.position(rest)
+    take = specific(rest)
+    if number == 1 and take == "first":
+        return 1
+    return number if type(take) is int and take == number else None
+
+
 def prefetch(path, task, **grants):
     """Use only on host-authorized, trusted, unfiltered receipt questions."""
     return receipt.fetch(path, specific(task), subject=task, **grants)

@@ -428,6 +428,10 @@ def receipt_array(doc, size, question):
         if isinstance(v, (dict, list)):
             return None
     subject = question.split("{", 1)[0]
+    # A counting clause can name the array even without spaces around it.
+    named = re.findall(r"从\s*(?:回执中\s*)?(symbols|headings|lines|runs)\s*(?:的\s*)?第", subject, re.I)
+    if any(name.lower() != key for name in named):
+        return None
     if any(k != key and re.search(expr, subject, re.I) for k, expr in SUBJECTS.items()):
         return None
     rows = doc[key]
