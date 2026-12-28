@@ -130,6 +130,13 @@ class CandidateReads(unittest.TestCase):
         self.write({"d": {"a": 0}, "f": {"a": 0}})
         self.assertEqual(self.cli(dict(keys=["d", "f", "a"]), 3), MISS)
 
+    def test_hyphenated_fields_are_not_reverse_directions(self):
+        self.assertEqual(select("Get the value from the end-date field."), {"keys": ["end-date"]})
+        self.assertEqual(select("Read the third entry from the end-date."),
+                         {"keys": ["end-date"], "position": 3})
+        self.assertIsNone(select("Read the second entry from the end-of-list."))
+        self.assertIsNone(select("Read the second entry from the end- please."))
+
     def test_reverse_is_not_a_forward_ordinal(self):
         for order in ("from the end", "FROM  THE END"):
             self.assertIsNone(select(f"Read `state` of the second item {order} of `jobs`."))

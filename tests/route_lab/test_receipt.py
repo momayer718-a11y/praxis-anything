@@ -46,6 +46,7 @@ class Mixed(unittest.TestCase):
             (2, '第二条记录的名称是什么？返回 {"last":字符串}。'),
             (3, 'What is the name of the third declaration? Return {"first":string}.'),
             (12, "Where does the 12th item appear?"),
+            (3, "Read the third entry from the end-date."),
             ("meta", '报告扫描了多少字节？返回 {"最后一个":整数}。'),
             ("meta", "What is the stop reason?"),
         ]:
@@ -69,6 +70,8 @@ class Mixed(unittest.TestCase):
             "the third symbol with a name",
             "second to last record",
             "Get the second symbol from the end.",
+            "Read the second entry from the end-of-list.",
+            "Read the second entry from the end- please.",
             "Get the 3rd symbol FROM  THE END.",
             "the last source line",
             "first byte",
