@@ -125,8 +125,9 @@ are per order. Elapsed changes include all four orders and failures.
 | 1.5B | 7 → 6 of 24 | 3 | 7 | 10.81% | 4.77% | 0.89% |
 
 Always returning both ends was cheaper. For 4B the selector used
-11,065 fresh tokens against 7,934 for both ends and gained six passes.
-For 1.5B it used 9,962 against 8,476 and gained three. The number of
+11,065 fresh tokens against 7,934 for both ends, gaining seven passes
+and losing one. For 1.5B it used 9,962 against 8,476, gaining five
+and losing two. The number of
 reads allowed differed by policy. No arm passed any of the four
 middle-row questions. This motivated testing explicit position and
 length support on different inputs with the same two-read limit.

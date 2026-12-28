@@ -8,6 +8,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{collections::HashSet, io::Read, path::Path};
 
+mod candidates;
+pub use candidates::project_candidates;
+
 const MIB: usize = 1024 * 1024;
 const JSON_LIMIT: usize = 4 * MIB;
 

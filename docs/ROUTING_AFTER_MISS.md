@@ -133,7 +133,7 @@ three runs, roughly the duration of one run.
 The machine was under unusually high load during part of this study.
 The 4B prior policy on the new questions took 137.74, 99.93 and 72.71
 seconds in successive rotations. The direction of the 4B time effect
-depends on the order. The 1.5B specific notice saved time over fixed
+depends on the order. On the new 24 the 1.5B specific notice saved time over fixed
 in all three orders, despite the extra fresh tokens. These are observed
 latencies on one machine. Use the spread when interpreting small changes.
 

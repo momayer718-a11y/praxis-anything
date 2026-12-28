@@ -216,6 +216,70 @@ query when authorized. It returns text or `None` and never starts a second
 operation. Enforce the menu, requested fields, remaining calls and evidence
 requirements independently of the model reply.
 
+### Candidate scalars after a miss
+
+For a stable JSON object, a host with permission to disclose **any part
+of the file** can request an explicit, bounded search by key names. Use
+an exact `--query` pointer when the path is known. Candidate search can
+match several branches and does not interpret the question.
+
+~~~sh
+praxis-next route log.json --candidates '{"keys":["jobs","state"],"position":3}'
+~~~
+
+For `{"jobs":[{},{},{"state":"ready","id":4}]}` the only returned path is
+`/jobs/2/state`. The optional position is one-based, from 1 through 10,000.
+Returned JSON Pointers use zero-based indices. Every object edge must be
+an exact member of the provided set of 1 to 32 distinct keys. Their order
+is irrelevant. A key starts with a letter or underscore and contains only
+letters, numbers, underscores or hyphens, up to 128 UTF-8 bytes. With a
+position, only fields under that one array element are eligible. Without
+a position, reaching a named array defers the projection.
+
+The CLI reads one regular file, at most 4 MiB plus one overflow byte.
+Duplicate object keys are invalid. After parsing, the search visits up
+to 64 matched nodes including the root, down to six path components. A
+second array, repeated leaf name, out-of-range position, floating point
+leaf or exceeded bound prevents a partial result. The output may hold
+up to six strings, booleans, integers or nulls, each encoded in at most
+128 bytes. The total envelope fits the smaller of 1,024 bytes and the
+response limit. This separate mode cannot be combined with `--hint`,
+hint grants or `--query`.
+
+The scope is `named_scalars`. A complete projection only proves the
+listed values. Some input names may not match. Even common words in a
+question can match unrelated fields. Do not use this operation to
+decide permissions, resolve competing intents or prove absence.
+
+The optional host adapter considers an extra call only on an exact
+`needs_query` hint miss for an approved .json file larger than 4,096
+bytes, with a positive remaining call budget. Bind both the task and the
+file in the host. Do not forward model arguments as new selectors.
+
+~~~python
+from scripts.route_candidates import fetch
+from scripts.route_host import Host
+
+# Both grants below must come from the host's existing file policy.
+result, request = fetch(
+    binary, approved_file, original_task, first_receipt,
+    remaining=remaining_calls, allow_document=whole_file_granted,
+    allow_candidates=candidate_projection_granted,
+)
+if request is not None:
+    remaining_calls -= 1
+    if result.get("complete") is True:
+        visible = Host.present(result)
+~~~
+
+The adapter removes a recognized flat JSON output template. It takes
+backtick-marked names when present and otherwise tries a conservative
+set of ASCII words. It can recognize one simple ordinal. A marked key
+missing from the projection withholds the result. A grammar rejection
+returns `(None, None)` without spending the call. Charge every invocation,
+including an incomplete response, and stop on an unexpected subprocess
+error. Neither the adapter nor the CLI silently expands to a whole read.
+
 ### Optional follow-up for a position in an array
 
 A separate Python helper in the source tree can focus on one requested

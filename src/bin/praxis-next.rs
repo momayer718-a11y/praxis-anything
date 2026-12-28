@@ -31,13 +31,23 @@ enum Commands {
         /// Exact typed request. No automatic broadening on failures.
         #[arg(
             long,
-            required_unless_present = "hint",
+            required_unless_present_any = ["hint", "candidates"],
+            conflicts_with_all = [
+                "hint", "candidates", "allow_inline", "allow_names", "allow_small_json",
+                "allow_overview", "allow_sample",
+            ]
+        )]
+        query: Option<String>,
+        /// Select candidate scalars by exact keys and an optional one-based position.
+        /// Requires permission to disclose values from anywhere in the JSON file.
+        #[arg(
+            long,
             conflicts_with_all = [
                 "hint", "allow_inline", "allow_names", "allow_small_json",
                 "allow_overview", "allow_sample",
             ]
         )]
-        query: Option<String>,
+        candidates: Option<String>,
         /// Prefetch evidence for explicit backtick hints, or defer with exit 3.
         #[arg(long)]
         hint: Option<String>,
@@ -423,6 +433,7 @@ fn execute(cli: Cli, cancel: praxis::process::Cancellation) -> Result<i32, Strin
         Commands::Route {
             file,
             query,
+            candidates,
             hint,
             allow_inline,
             allow_names,
@@ -431,7 +442,9 @@ fn execute(cli: Cli, cancel: praxis::process::Cancellation) -> Result<i32, Strin
             allow_sample,
             max_output_bytes,
         } => {
-            let (report, code) = if let Some(task) = hint {
+            let (report, code) = if let Some(request) = candidates {
+                praxis::route::project_candidates(&file, &request, max_output_bytes)?
+            } else if let Some(task) = hint {
                 praxis::route::prefetch_with_options(
                     &file,
                     &task,

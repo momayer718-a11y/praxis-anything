@@ -35,6 +35,9 @@ python3 -B tests/route_lab/test_window_adapter.py "$binary"
 python3 -B tests/route_lab/test_prompt_order.py
 python3 -B tests/route_lab/test_guidance.py
 python3 -B tests/route_lab/test_defer.py
+python3 -B tests/route_lab/test_candidates.py "$binary"
+python3 -B tests/route_lab/large_inputs.py --binary "$binary"
+python3 -B tests/route_lab/controlled.py --suite candidates --binary "$binary" --folder "$PWD"
 python3 -B tests/route_lab/defer_inputs.py --binary "$binary"
 python3 -B tests/route_lab/defer_summary.py --check docs/deferred-routing.json
 python3 -B tests/route_lab/check_results.py

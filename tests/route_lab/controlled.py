@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
+import candidate_host
 import confirmation
 import defer_host
 import fair_host
@@ -39,6 +40,24 @@ def inputs(suite):
 
 def workload(suite, folder):
     suite = getattr(suite, "original", suite)
+    if suite is candidate_host:
+        import defer_inputs
+        import large_inputs
+
+        old = [item for item in defer_inputs.tasks() if item["block"] == 7]
+        fresh = list(large_inputs.tasks())
+        items = old + fresh
+        assert len(old) == 8 and len(fresh) == 24
+        assert Counter(x["block"] for x in items) == {7: 8, 8: 8, 9: 8, 10: 8}
+        assert len({x["sha256"] for x in items}) == len({x["kind"] for x in items}) == 32
+        for x in items:
+            content = x["raw"].encode("utf-8")
+            assert sha(content) == x["sha256"] and 4096 < len(content) <= 4 * 1024 * 1024
+            assert x["ext"] == "json"
+            obj = json.loads(x["raw"])
+            values = [large_inputs.read_pointer(obj, ptr) for ptr in x["proof"]]
+            assert fingerprint(values) == fingerprint(list(x["expected"].values()))
+        return items
     if suite is defer_host:
         import defer_inputs
 
@@ -178,6 +197,11 @@ def preflight(suite, work, binary, folder, root):
         path = confirmation.write_input(root, item)
         goal = item["goal"]
         hosts = {arm: suite.Comparison(arm) for arm in suite.ARMS}
+        if suite is candidate_host:
+            ev = candidate_host.precheck(hosts, binary, path, goal)
+            initial[ev.get("route") or ev.get("reason") or ev.get("error")] += 1
+            assert sha(path.read_bytes()) == item["sha256"]
+            continue
         assert len({host.menu(path, goal) for host in hosts.values()}) == 1
         auto = hosts["auto"]
         ev = auto.invoke(binary, path, "--hint", goal)
@@ -271,6 +295,7 @@ def replay(suite, binary, root, work, source):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     suites = {
+        "candidates": candidate_host,
         "defer": defer_host,
         "fair": fair_host,
         "independent": fair_host,

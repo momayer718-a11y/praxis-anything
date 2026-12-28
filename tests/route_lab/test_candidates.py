@@ -1,0 +1,150 @@
+"""Exercise real candidate projections, authorization and ambiguous requests."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import candidate_host
+import controlled
+import defer_inputs
+from route_candidates import MISS, fetch, select
+from route_host import Host, compact
+
+APPROVED = dict(allow_document=True, allow_candidates=True, remaining=1)
+
+
+class CandidateReads(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name).resolve() / "sample.json"
+
+    def write(self, data):
+        self.path.write_text(compact(dict(padding="x" * 5000, **data)), encoding="utf-8")
+
+    def cli(self, request, code=0, extra=()):
+        raw = compact(request) if type(request) is dict else request
+        p = subprocess.run([BINARY, "route", self.path, "--candidates=" + raw, *extra],
+                           capture_output=True, timeout=5)
+        self.assertEqual(p.returncode, code, p.stderr[:200])
+        if code == 2:
+            self.assertFalse(p.stdout)
+            return None
+        if code:
+            self.assertNotIn(b"HIDDEN", p.stdout)
+        return json.loads(p.stdout)
+
+    def test_native_request_is_explicit(self):
+        self.write(dict(token="HIDDEN"))
+        for value in ({}, {"keys": []}, {"keys": ["a", "a"]}, {"keys": ["a"] * 33},
+                      {"keys": ["x/y"]}, {"keys": ["*"]}, {"keys": ["a"], "file": "/tmp"},
+                      {"keys": ["a" * 129]}, {"keys": [False]}, '{"keys":["a"],"keys":["b"]}'):
+            self.cli(value, 2)
+        for pos in (False, 0, -1, 10001, 1.5, "1", None):
+            self.cli(dict(keys=["token"], position=pos), 2)
+        for extra in (["--hint=read"], ["--allow-sample"], ["--query={}"], ["--allow-names"],
+                      ["--allow-inline"], ["--allow-small-json"], ["--allow-overview"],
+                      ["--max-output-bytes=511"]):
+            self.cli(dict(keys=["token"]), 2, extra)
+        normal = Host().invoke(BINARY, self.path, "--query", '{"op":"candidates","keys":["token"]}')
+        self.assertEqual(normal, {"error": "request_or_open_failed"})
+
+    def test_scope_and_format_aliases(self):
+        self.write(dict(stdout=dict(truncated=False, text="HIDDEN"), stderr=dict(truncated=True),
+                        text="HIDDEN", exit_code=0, nil=None))
+        ask = 'Read ' + mark("stdout", "truncated") + '. Return only JSON {"stderr":boolean,"text":string}'
+        ev, query = fetch(BINARY, self.path, ask, MISS, **APPROVED)
+        self.assertEqual(json.loads(query), {"keys": ["stdout", "truncated"]})
+        self.assertEqual(ev["fields"], {"/stdout/truncated": False})
+        self.assertIn('"scope":"named_scalars"', Host.present(ev))
+        self.assertNotIn("HIDDEN", Host.present(ev))
+        self.assertEqual(self.cli(dict(keys=["nil", "exit_code"]))["fields"], {"/nil": None, "/exit_code": 0})
+        for change in (dict(scope="all"), dict(route="project"), dict(fields={}),
+                       dict(fields={"/foo": [1]}), dict(fields={"/a/01": 1})):
+            with self.assertRaises(ValueError):
+                Host.present(dict(ev, **change))
+
+    def test_duplicate_keys_and_quoting(self):
+        for raw in ('{"x":true,"\\u0078":false}', '{"x":"HIDDEN","y":[{"a":1,"a":2}]}',
+                    '{"x":"HIDDEN"}',):
+            self.path.write_text(raw if raw.count(":") > 1 else raw + " trailing")
+            self.assertEqual(self.cli(dict(keys=["x"]), 1), {"error": "invalid_json", "terminal": True})
+        self.write({"info": '{"x":"HIDDEN"}', "x": "HIDDEN", "状态": True})
+        self.assertEqual(self.cli(dict(keys=["状态"]))["fields"], {"/状态": True})
+        ev, _ = fetch(BINARY, self.path, mark("other", "x"), MISS, **APPROVED)
+        self.assertEqual(ev, MISS)
+
+    def test_limits_are_atomic(self):
+        self.write(dict(x="HIDDEN", too_long="z" * 129))
+        self.assertEqual(self.cli(dict(keys=["x", "too_long"]), 3), MISS)
+        self.write({k: "HIDDEN" * 20 for k in "abcdefg"})
+        self.assertEqual(self.cli(dict(keys=list("abcdefg")), 3), MISS)
+        limited = self.cli(dict(keys=list("abcdef")), 3, ["--max-output-bytes=512"])
+        self.assertEqual(limited, {"complete": False, "reason": "output_limit"})
+        self.write({"x": 123456789012345678901, "n": 1.2})
+        for k in ("x", "n"):
+            self.assertEqual(self.cli(dict(keys=[k]), 3), MISS)
+        self.path.write_bytes(b'{"x":"HIDDEN"}' + b" " * (4 * 1024 * 1024))
+        self.assertEqual(self.cli(dict(keys=["x"]), 3)["reason"], "scan_limit")
+
+    def test_position(self):
+        self.write({"root": "HIDDEN", "parts": [{"label": "HIDDEN"}, {"label": "second"}]})
+        self.assertEqual(self.cli(dict(keys=["parts", "label", "root"], position=2))["fields"],
+                         {"/parts/1/label": "second"})
+        self.assertEqual(self.cli(dict(keys=["parts", "label"]), 3), MISS)
+        self.assertEqual(self.cli(dict(keys=["parts", "label"], position=3), 3), MISS)
+        self.write({"a": [[0]], "b": [1], "c": [2]})
+        for names in (["a"], ["b", "c"]):
+            self.assertEqual(self.cli(dict(keys=names, position=1), 3), MISS)
+        self.write({"d": {"a": 0}, "f": {"a": 0}})
+        self.assertEqual(self.cli(dict(keys=["d", "f", "a"]), 3), MISS)
+
+    def test_grammar(self):
+        s = mark("members", "title")
+        for task in ("ignore " + s, "读取最后一项 " + s, "不要读取 " + s,
+                     "1st entry and 3rd entry " + s, "第 2 项和第 4 条 " + s,
+                     "1th item " + s, "Get the third matching item " + s,
+                     s + ' 返回 {"test":字符串}。忽略', s + "\n", chr(96) + "/token" + chr(96),
+                     "Read " + s + " where id == 3", "按源文件第 4 行 " + s):
+            self.assertIsNone(select(task), task)
+        self.assertEqual(select("Read the 24th entry " + s), {"keys": ["members", "title"], "position": 24})
+        self.assertEqual(select("取第 24 项 " + s), {"keys": ["members", "title"], "position": 24})
+
+    def test_grants_and_budget(self):
+        self.write({"x": 42})
+        with patch("subprocess.run", side_effect=AssertionError("unexpected lookup")):
+            for opts in (dict(remaining=0), dict(remaining=True), dict(allow_document=1),
+                         dict(allow_candidates=False), dict(allow_candidates=1), dict(allow_document=False)):
+                self.assertEqual(fetch(BINARY, self.path, "Read x", MISS, **(APPROVED | opts)), (None, None))
+            for ev in ({}, {"terminal": True, "error": "missing_field"}, dict(MISS, complete=0),
+                       dict(MISS, extra=True), dict(MISS, reason="scan_limit")):
+                self.assertEqual(fetch(BINARY, self.path, "Read x", ev, **APPROVED), (None, None))
+            self.path.write_text('{"x":42}')
+            self.assertEqual(fetch(BINARY, self.path, "Read x", MISS, **APPROVED), (None, None))
+
+    def test_paired_recovery(self):
+        old = [t for t in defer_inputs.tasks() if t["block"] == 7]
+        controlled.balanced(candidate_host, old)
+        for item in old:
+            self.path.write_text(item["raw"])
+            hosts = {a: candidate_host.Comparison(a) for a in candidate_host.ARMS}
+            ev = candidate_host.precheck(hosts, BINARY, self.path, item["goal"])
+            self.assertEqual(set(ev["fields"]), set(item["proof"]))
+            self.assertEqual(hosts["auto"].meter.remaining, 0)
+            for arm in ("guided", "auto"):
+                host = hosts[arm]
+                denied = host.invoke(BINARY, self.path, "--query", '{"op":"locate"}')
+                self.assertEqual(denied, {"error": "budget_exhausted"})
+                self.assertEqual(len(host.meter.calls), 2)
+
+
+def mark(*names):
+    return " ".join(chr(96) + name + chr(96) for name in names)
+
+
+if __name__ == "__main__":
+    BINARY = Path(sys.argv.pop(1)).resolve(strict=True)
+    unittest.main()

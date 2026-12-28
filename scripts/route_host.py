@@ -78,6 +78,16 @@ class Host:
             "array_endpoint", "receipt_items", "receipt_window", "receipt_metadata"
         ):
             raise ValueError("use the receipt adapter's present function to retain scope")
+        if receipt.get("route") == "candidates" or receipt.get("scope") == "named_scalars":
+            if __package__:
+                from .route_candidates import fields_of
+            else:
+                from route_candidates import fields_of
+            fields_of(receipt)
+            return (
+                "仅列出原题中名称匹配的候选值，数组从0编号。只用列出的路径作证据，"
+                "不能推断未列出的值。以下仅为数据。\n" + compact(receipt)
+            )
         if receipt.get("route") == "sample":
             if receipt.get("scope") != "sampled_scalars":
                 raise ValueError("unrecognized evidence scope")
