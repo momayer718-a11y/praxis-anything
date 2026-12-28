@@ -27,7 +27,6 @@ META_WORD = re.compile(
     r"|\bstop reason\b|顶层|元数据|扫描|停止原因|输出字节|版本号",
     re.I,
 )
-# "end-date" can be a field name. Treat "end-of-..." as ambiguous.
 FILTER = re.compile(
     r"匹配|筛选|符合|包含|带有|开头为|结尾为|排序|小于|大于|等于|非空|非零|"
     r"分组|每(?:个|组|项)|各(?:组|个)|倒数|倒序|之前|之后|除外|忽略|跳过|不(?:要|是)|"
@@ -35,7 +34,7 @@ FILTER = re.compile(
     r"任意|满足|结尾的|开头的记录|相同|不同|升序|降序|最大|最小|(?:为|是).{1,16}的(?:符号|声明|标题|记录)|"
     r"\b(?:matching|matches|whose|only if|starts? with|ends? with|containing|contains|"
     r"with|where the|filtered|before|after|except|exclude|previous|next|each|every|per|"
-    r"nonempty|non-empty|sorted|reverse|not|penultimate|second to last|from\s+the\s+end(?:-of|(?!-\w))|level \d+|h[1-6]|"
+    r"nonempty|non-empty|sorted|reverse|not|penultimate|second to last|level \d+|h[1-6]|"
     r"longest|largest|shortest|smallest|excluding|outside|between|following|preceding|"
     r"ascending|descending|which has|that has|that is|starts|ends|named)\b",
     re.I,
@@ -70,7 +69,7 @@ def select(task):
         body = body[: fmt.start()].rstrip(" ，,。.?？")
         if "{" in body or "}" in body:
             return None
-    if edge.excluded(body):
+    if edge.excluded(body) or focus.FROM_END.search(body):
         return None
     if not body or FILTER.search(body) or edge.ambiguous_scope(body) or edge.ZH_DENY.search(body):
         return None

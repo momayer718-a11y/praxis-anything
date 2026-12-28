@@ -20,6 +20,7 @@ def main(binary):
         ("the 31st item", 31),
         ("11th declaration", 11),
         ("Ninth record", 9),
+        ("Read the third entry from the end-date.", 3),
     ]:
         assert position(phrase) == n, (phrase, position(phrase))
     for phrase in [
@@ -38,9 +39,15 @@ def main(binary):
         "11st symbol",
         "third and fourth heading",
         "not the third entry",
+        "Read the third entry from the end.",
+        "Read the third entry FROM   THE END of rows.",
+        "Read the third entry from the end-of-list.",
         "第三项" + chr(96) + "/path" + chr(96),
     ]:
         assert position(phrase) is None, phrase
+    sample = dict(route="inline", complete=True, text=compact({"rows": [1, 2, 3, 4]}))
+    assert select_pointer("Read the third entry from the end.", sample) is None
+    assert select_pointer("Read the third entry from the start.", sample) == "/rows/2"
     # Count all arrays before checking whether the ordinal is in range.
     for shorter in ([], [1], [1, 2]):
         receipt = dict(route="inline", complete=True, text=compact({"a": shorter, "b": [1, 2, 3]}))

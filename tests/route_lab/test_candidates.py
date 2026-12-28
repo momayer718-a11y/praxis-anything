@@ -130,6 +130,16 @@ class CandidateReads(unittest.TestCase):
         self.write({"d": {"a": 0}, "f": {"a": 0}})
         self.assertEqual(self.cli(dict(keys=["d", "f", "a"]), 3), MISS)
 
+    def test_do_not_make_a_direction_from_separate_spans(self):
+        self.assertEqual(
+            select("Read from `events` the end time `end_time` of the second item."),
+            {"keys": ["events", "end_time"], "position": 2},
+        )
+        self.assertEqual(
+            select('Get the second item `score` from `rows` return JSON {"distance from the end":0}'),
+            {"keys": ["score", "rows"], "position": 2},
+        )
+
     def test_hyphenated_fields_are_not_reverse_directions(self):
         self.assertEqual(select("Get the value from the end-date field."), {"keys": ["end-date"]})
         self.assertEqual(select("Read the third entry from the end-date."),

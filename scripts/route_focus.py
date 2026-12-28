@@ -22,6 +22,8 @@ WORDS = [
     "eleventh",
     "twelfth",
 ]
+# "end-date" can be a field name. Treat "end-of-..." as ambiguous.
+FROM_END = re.compile(r"\bfrom\s+the\s+end(?:-of|(?!-\w))\b", re.I)
 CN_POSITION = re.compile(r"第\s*([1-9][0-9]{0,3}|[一二三四五六七八九十]{1,3})\s*(?=个|条|项|段|的)")
 EN_POSITION = re.compile(
     r"\b(" + "|".join(WORDS) + r"|[1-9][0-9]{0,3}(?:st|nd|rd|th))"
@@ -32,6 +34,13 @@ EN_POSITION = re.compile(
 
 def position(task):
     """One simple, positive, one-based ordinal. This is intentionally narrow."""
+    if FROM_END.search(task):
+        return None
+    return ordinal(task)
+
+
+def ordinal(task):
+    """Parse the ordinal after the caller has excluded reverse directions."""
     if "\x60" in task or re.search(
         r"不要|除外|排除|忽略|倒数|倒序|从后|不是|\b(?:except|not|exclude|skip)\b",
         task,
