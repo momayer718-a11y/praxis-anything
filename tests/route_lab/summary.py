@@ -60,6 +60,11 @@ def stats(rows):
         turns=sum(len(r["turns"]) for r in rows),
         strict_passed=sum(r.get("strict_passed", r["passed"]) for r in rows),
         tools=sum(len(r["actions"]) for r in rows),
+        native_calls=(
+            sum(len(r["native_calls"]) for r in rows)
+            if all("native_calls" in r for r in rows)
+            else None
+        ),
         no_evidence=sum(r.get("proof") is False for r in rows),
         wrappers=sum(t.get("unwrapped", False) for r in rows for t in r["turns"]),
         tokens_per_pass=round(total("tokens") / total("passed"), 2) if total("passed") else None,

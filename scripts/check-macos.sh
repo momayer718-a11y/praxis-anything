@@ -26,3 +26,9 @@ for suite in test_contract test_host test_stages test_focus; do
 done
 python3 -B tests/route_lab/test_measurement.py
 python3 -B tests/route_lab/test_endpoints.py
+python3 -B tests/route_lab/test_fair.py
+python3 -B tests/route_lab/test_receipt.py
+python3 -B tests/route_lab/test_mixed_grade.py
+python3 -B tests/route_lab/test_position.py
+python3 -B tests/route_lab/test_window.py
+python3 -B tests/route_lab/test_prompt_order.py

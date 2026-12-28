@@ -235,6 +235,14 @@ class TestEndpoints(unittest.TestCase):
 
     def test_scope(self):
         for question in (
+            "最后一个结构体声明的名称",
+            "源码中最末一行的内容",
+            "结构体声明中的首个符号是什么？",
+            "文件末尾的一行",
+            "开头的一行",
+            "最末的一个字段",
+            "the last struct declaration",
+            "the final interface in the list of symbols",
             "第一个函数声明在哪一行？",
             "最后一个有名称的声明",
             "最后一条包含符号的记录",

@@ -248,6 +248,55 @@ requested fact. Reject unsupported claims even if the generated value looks
 plausible. This helper and the evaluation's on-demand `edge` operation are
 outside the installed CLI and MCP surface.
 
+### Choosing a lookup or a bounded view
+
+For an already authorized, unfiltered v2 command receipt, the optional
+source adapter in `scripts/route_window.py` chooses among a single item,
+both endpoints, a one-based ordinal, a unique middle item, metadata,
+a small inline response and a bounded view. Supply trusted absolute paths
+and a stable regular JSON file. Confirm that the request concerns the
+ordered entries of that receipt. Never infer this permission from a matching
+schema, a question or the model's output.
+
+~~~python
+from scripts.route_host import Host
+from scripts.route_window import prefetch, present
+
+host = Host()
+# Permit one row with its index, length and path, including a unique middle.
+ev, trace = prefetch(host, binary, approved_file, question,
+                     allow_document=True, allow_item=True, allow_middle=True)
+if ev.get("complete") is True:
+    visible = present(host, ev)
+~~~
+
+Every grant defaults to false. A missing grant or failed read yields
+`needs_query` and never causes a wider retry. Additional grants have
+independent meanings.
+
+| Grant | Permitted disclosure |
+|---|---|
+| `allow_document` | Local scan of a trusted receipt up to 4 MiB. Required by all paths. |
+| `allow_item` | One full row, array path, length and zero-based position. |
+| `allow_middle` | Together with item access, the sole middle row of an odd-length array. |
+| `allow_pair` | Together with item access, the first and last rows. |
+| `allow_metadata` | A fixed set of top-level scalar receipt fields. |
+| `allow_inline` | Full text for an unrecognized request when the raw file is at most 512 bytes. |
+| `allow_window` | For a larger file, metadata, path, length and up to three full rows within 1,024 serialized bytes. |
+
+The last two grants authorize a fallback even for unfamiliar wording. The
+window independently permits multiple rows. Only enable it if that entire
+scope is disclosable. It tries the first, last and unique middle rows in
+that order and omits any that do not fit. Calling `preview` explicitly can
+request a window even on a small receipt. The size split applies to
+`prefetch`. A successful window covers only
+the fields it displays. Check the required facts before accepting an answer.
+For a known path or a reliable existing query, use it directly.
+
+These experiments do not install new client tools. The [controls](ROUTING_CONTROLS.md)
+include an equal-access comparison, a size-only policy and examples where
+incomplete coverage or a wrong selection can hurt.
+
 ## Host behavior
 
 - Exit 0 carries `complete: true`. Completion is scoped to the requested

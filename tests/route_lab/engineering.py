@@ -121,6 +121,10 @@ def covers(reference, actions, raw=None):
             if value["route"] != "first" or not hit or raw is None:
                 continue
             literal = reference["first"]
+            if call.get("mode") == "--query":
+                query = parse(call.get("query") or "")
+                if query != {"op": "first", "literal": literal}:
+                    continue
             # A later occurrence of the same text cannot establish the first hit.
             prefix, sep, tail = raw.partition(literal)
             line = prefix.count("\n") + 1

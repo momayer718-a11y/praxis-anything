@@ -238,6 +238,19 @@ def ambiguous_scope(body):
     host-authorized order. A subtype or an inner position can change them.
     """
     zh = re.sub(r"\s+", "", body)
+    # A row in a symbol index is not necessarily the requested subtype.
+    # A line in an authorized slice need not be the last line of its source.
+    if re.search(
+        r"结构体|接口|函数|方法|变量|常量|枚举|成员|子类|宏定义"
+        r"|\b(?:structs?|structures?|functions?|methods?|variables?|interfaces?|"
+        r"constants?|enums?|members?|classes|class|macros?)\b",
+        body,
+        re.I,
+    ):
+        return True
+    for marker in ZH_END.finditer(zh):
+        if re.match(r"(?:的?[一1两2]?[个条项]?)?(?:行|列|字节|字符|字段)", zh[marker.end() :]):
+            return True
     if re.search(
         r"(?:首尾两?|第一|第1|最后一?|首|末)(?:个|条|项)?(?:行|列|字节|字符|字段|函数|方法|变量)"
         r"|(?:有|包含|为).{1,24}的(?:记录|声明|条目|段|片段|项目|符号)"
@@ -252,6 +265,29 @@ def ambiguous_scope(body):
             r"|\b(?:with|whose|that)\b.+\b(?:a|an|the|has|is|contains)\b"
             r"|\b(?:entry|record|symbol|item|segment) where\b|\band (?:its|the source file|the document)\b",
             " ".join(body.split()),
+            re.I,
+        )
+        is not None
+    )
+
+
+def excluded(task):
+    """Reject explicit exclusions and multi-row tails before local reads."""
+    dense = re.sub(r"\s+", "", task)
+    if re.search(
+        r"省略|略过|忽略|排除|除去|跳过|翻译|改写|(?:首|末)项.{0,4}什么意思"
+        r"|(?:(?<!分)别|不要|不得|勿|禁止)(?:再)?(?:读|打开|查看|提取|获取|取|返回|展示|显示|输出|访问|列出|提供|披露)"
+        r"|(?:末尾|最后|开头|最前|前|后)(?:的)?(?:[两二三四五六七八九十]|[2-9]|[0-9]{2,})(?:条|项|个|段)",
+        dense,
+    ):
+        return True
+    return (
+        re.search(
+            r"\b(?:never|do not|don['’]t|avoid|skip|omit|exclude|ignore) "
+            r"(?:read|open|extract|lookup|fetch|show|display|output|access|reveal|list|copy|return|this|the|first|last|item)"
+            r"|\b(?:translate|paraphrase|rewrite)\b"
+            r"|\b(?:first|last|final) (?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[0-9]{2,})\b",
+            " ".join(task.split()),
             re.I,
         )
         is not None
@@ -290,7 +326,7 @@ def intent(task):
         re.I,
     ):
         return None
-    if ambiguous_scope(visible):
+    if excluded(visible) or ambiguous_scope(visible):
         return None
     direct = ZH.fullmatch(body) or EN.fullmatch(body)
     if direct:
@@ -328,11 +364,12 @@ def invalid_number(_):
 def stable_read(path):
     # Trusted absolute path and stable parent directories supplied by the host.
     fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-    with os.fdopen(fd, "rb") as stream:
+    try:
         before = os.fstat(fd)
         if not stat.S_ISREG(before.st_mode) or before.st_size > CAP:
             raise ValueError("not a bounded regular file")
-        raw = stream.read(CAP + 1)
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            raw = stream.read(CAP + 1)
         after = os.fstat(fd)
         if (
             len(raw) != before.st_size
@@ -341,6 +378,8 @@ def stable_read(path):
         ):
             raise ValueError("input changed")
         return raw
+    finally:
+        os.close(fd)
 
 
 # The host supplies a complete receipt from one of these commands. Validate

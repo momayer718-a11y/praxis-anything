@@ -5,8 +5,24 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from bench import parse
 from replicates import combine
 from summary import read_rows, summarize
+
+
+class ModelResponses(unittest.TestCase):
+    def test_malformed_response_is_a_failed_attempt(self):
+        for text in (
+            '{"value":1e999}',
+            '{"value":NaN}',
+            '{"value":[-Infinity]}',
+            r'{"value":"\ud800"}',
+            r'{"\udfff":1}',
+            '{"a":1,"a":2}',
+            json.dumps({"op": "first", "literal": "字" * 6000}),
+        ):
+            self.assertIsNone(parse(text))
+        self.assertEqual(parse(r'{"value":"\ud83c\udf43"}'), {"value": "🍃"})
 
 
 def row(kind, arm, passed, ms, generated):

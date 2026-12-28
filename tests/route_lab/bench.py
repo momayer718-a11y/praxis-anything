@@ -28,8 +28,15 @@ def parse(text):
 
     try:
         v = json.loads(text, object_pairs_hook=unique)
-        return v if type(v) is dict else None
-    except (ValueError, RecursionError):
+        if type(v) is not dict:
+            return None
+        # Reject replies that cannot be logged, fingerprinted or passed to
+        # the adapter. Record the failed attempt instead of dropping a run.
+        encoded = json.dumps(v, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        if "op" in v and len(encoded) > 16384:
+            return None
+        return v
+    except (ValueError, RecursionError, OverflowError):
         return None
 
 

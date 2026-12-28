@@ -90,6 +90,8 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
   jobs. A successful MCP batch can omit selected stdout text on request.
 - [Local model measurements](docs/ROUTING_EVALUATION.md) describe the
   controls, costs, coverage failures and standalone reproduction steps.
+- [Controlled comparisons](docs/ROUTING_CONTROLS.md) let the planner request
+  the same automatic query and charge every native call to a two-read budget.
 
 This is not an OS sandbox. Run only commands you authorize as your local user;
 checking the working directory does not restrict filesystem access, and a
