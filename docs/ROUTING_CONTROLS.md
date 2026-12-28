@@ -272,12 +272,14 @@ An arm with zero successes shows `NA`. Strict scoring uses the same traces
 and costs. A client that stops immediately on a fenced reply would need a
 separate measurement.
 
-The third command checks all three adjacent aggregate files, including
-[miss notices](deferred-routing.json) and [large-file recovery](candidate-routing.json).
+The third command checks all four adjacent aggregate files, including
+[miss notices](deferred-routing.json), [large-file recovery](candidate-routing.json)
+and [explicit tool arguments](signature-routing.json).
 It prints mean passes per order, mean bare-JSON passes and percent savings
-over all paired attempts. Negative savings indicate increases. Each
-follow-up row uses its own 24 new inputs. The 24 independent planning
-questions are a separate set. Do not average these rates across studies.
+over all paired attempts. Negative savings indicate increases. The
+`explicit_signature` follow-up reuses the 24 large-file questions.
+The 24 miss-notice inputs and the 24 independent planning questions
+are separate sets. Do not average these rates across studies.
 
 The check expects both models, every policy and all 15 comparisons. It
 recomputes batch totals and the main rates from the reported counts,

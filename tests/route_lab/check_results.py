@@ -212,7 +212,7 @@ def per_pass(arm, score):
     )
 
 
-def overview(primary, deferred, candidates):
+def overview(primary, deferred, candidates, signature=None):
     """Key comparisons use matched sets. Do not pool their denominators."""
     from candidate_summary import check as check_candidates
     from defer_summary import check as check_deferred
@@ -220,6 +220,20 @@ def overview(primary, deferred, candidates):
     n = check(primary) + check_deferred(deferred) + check_candidates(candidates)
     assert primary["models"] == deferred["models"] == candidates["models"]
     assert primary["binary_sha256"] == deferred["binary_sha256"]
+    if signature is not None:
+        n += check_candidates(signature, signature=True)
+        for key in ("models", "binary_sha256", "input_program_sha256"):
+            assert signature[key] == candidates[key]
+        for model, groups in signature["results"].items():
+            reference = candidates["results"][model]["new24"]["primary_by_lookup"]
+            paired = groups["new24"]["primary_by_lookup"]
+            for name, original in reference.items():
+                assert original["questions"] == paired[name]["questions"]
+                if name == "skipped":
+                    continue
+                # These inputs never reach the changed planning stage in auto.
+                for key in ("passed", "strict", "proof", "logical", "fresh", "candidate_calls"):
+                    assert original["auto"][key] == 2 * paired[name]["auto"][key]
     rows = []
 
     def add(study, model, questions, arms, before, after):
@@ -249,6 +263,9 @@ def overview(primary, deferred, candidates):
     ):
         for model, x in data["results"].items():
             add(study, model, 24, x["new24"]["arms"], before, after)
+    if signature is not None:
+        for model, x in signature["results"].items():
+            add("explicit_signature", model, 24, x["new24"]["arms"], "guided", "auto")
     return n, rows
 
 
@@ -283,7 +300,7 @@ if __name__ == "__main__":
     out = parser.add_mutually_exclusive_group()
     out.add_argument("--table", action="store_true", help="tab-separated paired changes")
     out.add_argument("--per-pass", action="store_true", help="cost per pass under both scoring rules")
-    out.add_argument("--overview", action="store_true", help="check all three adjacent reports and show key comparisons")
+    out.add_argument("--overview", action="store_true", help="check all four adjacent reports and show key comparisons")
     args = parser.parse_args()
     if not __debug__:
         parser.error("assertions must be enabled")
@@ -292,7 +309,7 @@ if __name__ == "__main__":
         def companion(name):
             return json.loads(args.file.with_name(name + "-routing.json").read_text(encoding="utf-8"))
 
-        count, rows = overview(summary, companion("deferred"), companion("candidate"))
+        count, rows = overview(summary, companion("deferred"), companion("candidate"), companion("signature"))
         print("Study\tModel\tFrom\tTo\tQuestions\tOrders\tMean passes\tMean bare passes\tGain (pp)"
               "\tLogical saved %\tFresh saved %\tTime saved %")
         for row in rows:

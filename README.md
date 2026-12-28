@@ -100,11 +100,12 @@ praxis-next route build.log --hint 'Locate the first line containing `error[`'
   540 further attempts, the extra cost per attempt and the large-file failures.
 - [Large JSON controls](docs/ROUTING_CANDIDATES.md) compare giving the
   model a bounded key search with having the host invoke it directly.
+  Making the argument rules explicit closed the completion gap on 4B.
 - [Per-order results](docs/standalone-routing.json) include the two local
   models, file digests and task counts. [Check the totals offline](docs/ROUTING_CONTROLS.md#check-the-published-numbers).
 
 Run `python3 -B tests/route_lab/check_results.py --overview` with Python
-3.11+ to check all 9,356 attempts in the three published aggregates and
+3.11+ to check all 9,548 attempts in the four published aggregates and
 compare the same tasks under different policies. No model or build is
 needed. The check verifies the arithmetic only.
 

@@ -2,15 +2,11 @@
 
 import candidate_host
 import fair_host
+from route_candidates import LOCATE_ARGUMENT_NOTICE
 
 
 ARMS = ("guided", "auto")
 scoring = fair_host
-NOTICE = (
-    'locate 不接收参数。如果选它，完整请求只能是 {"op":"locate"}。'
-    '它会使用原题，不要添加 fields、pointer、equals、文件名或任何其他键。'
-    '如果需要自己指定字段路径，请选择 json。'
-)
 
 
 class Comparison(candidate_host.Comparison):
@@ -22,7 +18,7 @@ class Comparison(candidate_host.Comparison):
     def start(self, messages, has_evidence, path=None):
         super().start(messages, has_evidence, path)
         if not has_evidence and self.meter.remaining > 0:
-            messages[-1]["content"] += NOTICE
+            messages[-1]["content"] += LOCATE_ARGUMENT_NOTICE
 
 
 def precheck(hosts, binary, path, goal):
@@ -39,7 +35,7 @@ def precheck(hosts, binary, path, goal):
     previous.start(left, False, path)
     current.start(right, False, path)
     assert len(left) == len(right) == 1
-    assert right[0] == dict(left[0], content=left[0]["content"] + NOTICE)
+    assert right[0] == dict(left[0], content=left[0]["content"] + LOCATE_ARGUMENT_NOTICE)
     return ev
 
 

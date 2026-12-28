@@ -37,9 +37,15 @@ on 1.5B. Every pass came from the eight named-key questions. Four queries
 spent the last call without any evidence. These failures also contributed
 to the observed time savings.
 
-The three studies contain 9,356 attempts on 260 questions with 256
+An [additional 192 attempts](ROUTING_CANDIDATES.md#does-a-more-explicit-tool-contract-close-the-gap)
+reused the same 24 questions after observing invalid tool arguments.
+Making the no-argument rule explicit raised the 4B planner to the same
+six passes as direct selection. On 1.5B, the planner dropped to zero
+and direct selection still passed four. These are diagnostic repeats.
+
+The four studies contain 9,548 attempts on 260 questions with 256
 distinct file contents. Run the [overview](ROUTING_CONTROLS.md#check-the-published-numbers)
-to check all three aggregates and compare the main matched sets.
+to check all four aggregates and compare the main matched sets.
 
 ## Standalone benchmark
 

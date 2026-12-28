@@ -282,6 +282,24 @@ returns `(None, None)` without spending the call. Charge every invocation,
 including an incomplete response, and stop on an unexpected subprocess
 error. Neither the adapter nor the CLI silently expands to a whole read.
 
+#### Offering the same operation to a model
+
+The model-facing operation is exactly `{"op":"locate"}`. It is a host
+request. Keep the original question, file, permission checks and budget
+under host control. Reject extra arguments instead of adding model-supplied
+keys to the search. Continue to expose the separate `json` operation for
+callers that already know a pointer. Do not forward `locate` as a native
+`--query`.
+
+`scripts/route_candidates.py` supplies three optional strings used in the
+[paired experiment](ROUTING_CANDIDATES.md). Advertise `LOCATE_MENU` only
+if the host implements the operation. When the first hint misses and a
+planning decision remains, append `LOCATE_EXAMPLE` and optionally
+`LOCATE_ARGUMENT_NOTICE` to the miss message. The notice explicitly
+explains that this operation takes no extra arguments. It can help a
+model use the existing tool and increases the planning prompt length.
+Measure both effects with the target model.
+
 ### Optional follow-up for a position in an array
 
 A separate Python helper in the source tree can focus on one requested

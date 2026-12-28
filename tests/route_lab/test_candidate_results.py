@@ -36,6 +36,17 @@ class PublishedCandidates(unittest.TestCase):
         broken["models"]["qwen3_4b"]["revision"] = "different"
         with self.assertRaises(AssertionError):
             overview(main, misses, broken)
+        follow_up = json.loads((root / "signature-routing.json").read_text(encoding="utf-8"))
+        n, extended = overview(main, misses, self.source, follow_up)
+        self.assertEqual((n, len(extended)), (9548, 14))
+        self.assertEqual(extended[:-2], rows)
+        self.assertEqual(check(follow_up, signature=True), 192)
+        for field in ("invalid_locate", "fresh", "candidate_calls"):
+            changed = deepcopy(follow_up)
+            data = changed["results"]["qwen3_4b"]["new24"]
+            data["arms"]["guided"]["orders"][0][field] += 1
+            with self.subTest(key=field), self.assertRaises(AssertionError):
+                check(changed, signature=True)
 
     def test_no_duplicate_or_missing_groups(self):
         doc = deepcopy(self.source)

@@ -86,15 +86,18 @@ def summarize(files):
 
 
 def check_groups(doc, *, labels, old, partitions, row_check=None):
-    """Check paired studies with a regression set and three parts of eight new tasks."""
+    """Check three parts of eight tasks and an optional regression set."""
     n = len(labels)
-    assert n in (3, 4) and len(partitions) == 3
+    assert n in (2, 3, 4) and len(partitions) == 3
     assert doc["schema"] == 1 and doc["orders"] == n and doc["questions"] == old + 24
     assert set(doc["results"]) == set(doc["models"]) == {"qwen3_4b", "qwen25_15b"}
     attempts = 0
     for groups in doc["results"].values():
         regression = "old" + str(old)
-        assert set(groups) == {regression, "new24", *partitions}
+        expected = {"new24", *partitions}
+        if old:
+            expected.add(regression)
+        assert set(groups) == expected
         for name, case in groups.items():
             size = {regression: old, "new24": 24}.get(name, 8)
             assert case["questions"] == size and set(case["arms"]) == set(labels)
@@ -122,6 +125,8 @@ def check_groups(doc, *, labels, old, partitions, row_check=None):
                 totals[label] = {k: sum(row[k] for row in arm["orders"])
                                  for k in ("passed", "logical", "fresh", "wall_s", "input", "output")}
                 assert 0 < arm["median_sum_s"] <= totals[label]["wall_s"] / (n - 1) + 0.000003
+                if n == 2:
+                    assert abs(arm["median_sum_s"] * 2 - totals[label]["wall_s"]) <= .000003
                 if name == "new24":
                     for k in ("median_sum_s", "pass_variations"):
                         parts = [groups[t]["arms"][label][k] for t in partitions]

@@ -1,6 +1,12 @@
 # Large JSON after a failed first hint
 
-**Direct selection helped on explicit keys.** On 24 fresh questions the
+**A clearer tool description closed the 4B completion gap.** On the
+[same 24 questions with explicit argument rules](#does-a-more-explicit-tool-contract-close-the-gap),
+both 4B policies passed the same six. Direct selection still saved a
+planning turn when the host could run the search. For 1.5B, the more
+explicit planner passed zero and direct selection passed four.
+
+**In the original comparison** on 24 fresh questions the
 4B model passed 6 instead of 0 with the same tool and an example. The
 1.5B model passed 4 instead of 1. The other 16 questions, about positions
 and context, remained unanswered under all four policies on both models.
@@ -220,6 +226,109 @@ the 32 host decisions and the replayed evidence unchanged. None of the
 The fixed-arm prompts, replies, native actions and scores on the eight
 old questions matched their earlier runs. The measurement uses the
 full-file permission only on these controlled inputs.
+
+## Does a more explicit tool contract close the gap?
+
+**For 4B, it closed the completion gap.** This post-hoc check followed
+the observation that 4B added unsupported arguments to all 24 requests.
+It reuses the same 24 inputs. It adds two balanced orders for each of
+two policies on each of the two models, 192 attempts and no new questions.
+
+The host still rejects extra arguments. The only change in a planning
+turn was to spell out that `locate` accepts just the operation name,
+uses the original question, and takes no `fields`, `pointer`, `equals`
+or filename. Callers may request the separate `json` operation when
+supplying a known field path. Both arms receive this addition whenever
+a planning turn remains. The original ten automatic calls bypass this
+message. They reproduced their original prompts, responses, evidence
+and scores. On the 14 skipped inputs the two arms again had identical
+conversations.
+
+The following [results](signature-routing.json) compare **guided → auto**
+within this control. Pass counts are per order. Savings include both
+orders and all errors. Do not compare absolute seconds across the two
+experiments. Machine load varied.
+
+| Model | Passed | Strict | Change (pp) | Logical saved | Fresh saved | Time saved |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4B | 6 → 6 | 6 → 6 | +0.00 | 20.37% | 12.54% | 7.63% |
+| 1.5B | 0 → 4 | 0 → 3 | +16.67 | 31.51% | 12.43% | 23.71% |
+
+The 4B planner's first request was a valid `locate` on every input.
+Ten ran the key search, including the same six successful projections
+as auto. Fourteen were ineligible, so the host kept the remaining
+budget available for a different tool. The model passed exactly the
+same six questions with either policy. Automatic selection saved a
+model turn on the eligible requests.
+
+The 1.5B planner made no valid initial `locate` requests. It requested
+paths with missing fields on 18 inputs. On the one input where it
+obtained sufficient evidence it returned path names as output keys.
+It lost its earlier success. A longer planning prompt did not have a
+uniform effect across the two models.
+
+| Model | Policy | Extra arguments | Search calls | Candidates | Missing field | Evidence | Passed | Strict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 4B | Guided | 0 | 10 | 6 | 3 | 6 | 6 | 6 |
+| 4B | Auto | 0 | 10 | 6 | 3 | 6 | 6 | 6 |
+| 1.5B | Guided | 0 | 0 | 0 | 18 | 1 | 0 | 0 |
+| 1.5B | Auto | 0 | 10 | 6 | 10 | 6 | 4 | 3 |
+
+An extra-argument error is a charged but invalid `locate` request.
+Search calls count actual native projections, including empty ones.
+The following token and call counts are per order. Elapsed seconds
+are shown separately for each order and together.
+
+| Model | Policy | Model calls | Logical | Fresh | First (s) | Second (s) | Total (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4B | Guided | 61 | 26,234 | 11,372 | 108.61 | 100.27 | 208.88 |
+| 4B | Auto | 51 | 20,890 | 9,946 | 100.01 | 92.92 | 192.93 |
+| 1.5B | Guided | 50 | 21,477 | 10,805 | 28.28 | 41.33 | 69.62 |
+| 1.5B | Auto | 37 | 14,710 | 9,462 | 21.90 | 31.21 | 53.11 |
+
+As above, removing the four empty lookups is a diagnostic only.
+The last row for each model combines the returned and skipped groups.
+For 4B, the six successful questions used 27.30% fewer fresh tokens
+and 20.42% less time. Including the 14 identical fallbacks brings the
+time saving down to 3.05%. Runtime can vary even on identical messages.
+
+| Model | Automatic lookup | Questions | Passed | Fresh saved | Total seconds | Time saved |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4B | Returned | 6 | 6 → 6 | 27.30% | 44.15 → 35.13 | 20.42% |
+| 4B | Empty | 4 | 0 → 0 | 33.55% | 26.37 → 15.99 | 39.35% |
+| 4B | Skipped | 14 | 0 → 0 | 0.00% | 138.36 → 141.80 | −2.49% |
+| 4B | Excluding empty | 20 | 6 → 6 | 8.86% | 182.51 → 176.94 | 3.05% |
+| 1.5B | Returned | 6 | 0 → 4 | 22.00% | 22.09 → 11.63 | 47.34% |
+| 1.5B | Empty | 4 | 0 → 0 | 38.19% | 11.29 → 5.28 | 53.23% |
+| 1.5B | Skipped | 14 | 0 → 0 | 0.00% | 36.24 → 36.20 | 0.10% |
+| 1.5B | Excluding empty | 20 | 0 → 4 | 7.21% | 58.32 → 47.83 | 17.99% |
+
+The follow-up used revision `0201135` and the same binary and model
+files. The host strings are now [available to callers](ROUTING.md#offering-the-same-operation-to-a-model).
+No live client settings change. To run this check, use the same `BIN`,
+`T`, `RUN`, `MODEL4` and `MODEL15` as below, with fresh file names.
+
+~~~sh
+driver=(python3 -B "$T/controlled.py" --suite signature --binary "$BIN" --folder "$RUN")
+"${driver[@]}"
+logs=()
+for i in 1 2; do
+  sequence=(15 4)
+  if [[ $i == 2 ]]; then sequence=(4 15); fi
+  for m in "${sequence[@]}"; do
+    mirror=()
+    model="$MODEL4"
+    if [[ $m == 15 ]]; then model="$MODEL15"; mirror=(--mirror); fi
+    path="$RUN/signature-$m-$i.jsonl"
+    "${driver[@]}" --model "$model" --order "$i" "${mirror[@]}" --out "$path"
+    logs+=("$path")
+  done
+done
+"${driver[@]}" --replay "${logs[@]}"
+python3 -B "$T/candidate_summary.py" --signature "$RUN"/signature-4-?.jsonl
+python3 -B "$T/candidate_summary.py" --signature "$RUN"/signature-15-?.jsonl
+python3 -B "$T/candidate_summary.py" --signature --check docs/signature-routing.json
+~~~
 
 ## Run the comparison
 

@@ -11,13 +11,11 @@ import random
 import defer_host
 import fair_host
 from fixtures import compact
-from route_candidates import MISS, fetch
+from route_candidates import LOCATE_EXAMPLE, LOCATE_MENU, MISS, fetch
 
 
 ARMS = ("fixed", "menu", "guided", "auto")
 scoring = fair_host
-MENU = '\n{"op":"locate"} 按原题中明确出现的字段名和序号，在大 JSON 文件中查找候选值，消耗一次本地操作。'
-GUIDANCE = '大文件按原题字段查找的请求示例：{"op":"locate"}。'
 GRANTS = dict(allow_document=True, allow_candidates=True)
 
 
@@ -29,7 +27,7 @@ class Comparison(defer_host.Comparison):
         self.condition = arm
 
     def menu(self, path, goal):
-        return super().menu(path, goal) + ("" if self.condition == "fixed" else MENU)
+        return super().menu(path, goal) + ("" if self.condition == "fixed" else LOCATE_MENU)
 
     def start(self, messages, has_evidence, path=None):
         left = self.meter.remaining
@@ -39,7 +37,7 @@ class Comparison(defer_host.Comparison):
             return
         super().start(messages, has_evidence, path)
         if not has_evidence and self.condition in ("guided", "auto"):
-            messages[-1]["content"] += GUIDANCE
+            messages[-1]["content"] += LOCATE_EXAMPLE
 
     def _locate(self, binary, path):
         hidden = {}
@@ -86,7 +84,7 @@ def schedule(work, order, mirror):
 def precheck(hosts, binary, path, goal):
     """Compare both ways of requesting the same bounded evidence."""
     menus = {k: h.menu(path, goal) for k, h in hosts.items()}
-    assert menus["menu"] == menus["guided"] == menus["auto"] == menus["fixed"] + MENU
+    assert menus["menu"] == menus["guided"] == menus["auto"] == menus["fixed"] + LOCATE_MENU
     auto = hosts["auto"]
     ev = auto.invoke(binary, path, "--hint", goal)
     manual = hosts["guided"]

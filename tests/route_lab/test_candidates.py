@@ -10,7 +10,8 @@ from unittest.mock import patch
 import candidate_host
 import controlled
 import defer_inputs
-from route_candidates import MISS, fetch, select
+import signature_host
+from route_candidates import LOCATE_ARGUMENT_NOTICE, LOCATE_EXAMPLE, LOCATE_MENU, MISS, fetch, select
 from route_host import Host, compact
 
 APPROVED = dict(allow_document=True, allow_candidates=True, remaining=1)
@@ -166,6 +167,25 @@ class CandidateReads(unittest.TestCase):
                 denied = host.invoke(BINARY, self.path, "--query", '{"op":"locate"}')
                 self.assertEqual(denied, {"error": "budget_exhausted"})
                 self.assertEqual(len(host.meter.calls), 2)
+
+    def test_notice_does_not_relax_the_contract(self):
+        self.write({"safe": True, "other": "HIDDEN"})
+        task = "Read " + mark("safe")
+        for requested in ({"op": "locate"}, {"op": "locate", "fields": ["/other"]}):
+            host = signature_host.Comparison("guided")
+            self.assertIn(LOCATE_MENU, host.menu(self.path, task))
+            self.assertEqual(host.invoke(BINARY, self.path, "--hint", task), MISS)
+            messages = []
+            host.start(messages, False, self.path)
+            self.assertTrue(messages[-1]["content"].endswith(LOCATE_EXAMPLE + LOCATE_ARGUMENT_NOTICE))
+            ev = host.invoke(BINARY, self.path, "--query", compact(requested))
+            self.assertEqual(host.meter.remaining, 0)
+            if "fields" in requested:
+                self.assertEqual(host.meter.calls[-1]["mode"], "--query")
+                self.assertEqual(ev, {"error": "request_or_open_failed"})
+            else:
+                self.assertEqual(host.meter.calls[-1]["mode"], "--candidates")
+                self.assertEqual(ev["fields"], {"/safe": True})
 
 
 def mark(*names):

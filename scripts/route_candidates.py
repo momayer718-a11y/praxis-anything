@@ -18,6 +18,18 @@ else:
     import route_focus
 
 
+# Optional model-facing text. Only hosts dispatching the exact zero-argument
+# operation on an approved file should advertise it. The extra planning
+# instruction was evaluated separately from the menu and example.
+LOCATE_MENU = '\n{"op":"locate"} 按原题中明确出现的字段名和序号，在大 JSON 文件中查找候选值，消耗一次本地操作。'
+LOCATE_EXAMPLE = '大文件按原题字段查找的请求示例：{"op":"locate"}。'
+LOCATE_ARGUMENT_NOTICE = (
+    'locate 不接收参数。如果选它，完整请求只能是 {"op":"locate"}。'
+    '它会使用原题，不要添加 fields、pointer、equals、文件名或任何其他键。'
+    '如果需要自己指定字段路径，请选择 json。'
+)
+
+
 MISS = {"complete": False, "reason": "needs_query"}
 BAD_CONTEXT = re.compile(
     r"不要|排除|不含|除了|除外|不等|不是|而非|忽略|翻译|示例|倒数|倒序|最后|末尾|首个匹配|"
