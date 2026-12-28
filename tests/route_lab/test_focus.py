@@ -42,6 +42,11 @@ def main(binary):
         "Read the third entry from the end.",
         "Read the third entry FROM   THE END of rows.",
         "Read the third entry from the end-of-list.",
+        "Read the third entry from the end-of-list array.",
+        "Read the third entry from the end-of-year.",
+        "Read the third entry from the end- please include its ID.",
+        "Read the third entry from the end-of-year field from the end.",
+        "Read the third entry from the end-of-year field or from the end-of-day array.",
         "第三项" + chr(96) + "/path" + chr(96),
     ]:
         assert position(phrase) is None, phrase
@@ -49,6 +54,27 @@ def main(binary):
     assert select_pointer("Read the third entry from the end.", sample) is None
     assert select_pointer("Read the third entry from the start.", sample) == "/rows/2"
     # Count all arrays before checking whether the ordinal is in range.
+    conflict = dict(route="inline", complete=True, text=compact({"end-of-year": list(range(7))}))
+    sample = dict(route="sample", complete=True, scope="sampled_scalars", partial_arrays=["/end-of-year"])
+    for query in (
+        "Read the third entry from the end-of-year array, counting backwards from the last item.",
+        "Counting backwards, read the third entry from the end-of-year array.",
+        "Read the third entry from the rows array and compare it with the data from the end-of-year array.",
+        "Read the third entry from the end-of-year array or the end-of-day array.",
+    ):
+        assert position(query) is None
+        assert select_pointer(query, conflict) is None
+        assert select_pointer(query, sample) is None
+    for name, label in [("end-of-year", "field"), ("end-of-list-markers", "array")]:
+        query = f"Read the third entry from the {name} {label}."
+        assert position(query) == 3
+        proof = dict(route="inline", complete=True, text=compact({name: [1, 2, 3, 4]}))
+        assert select_pointer(query, proof) == f"/{name}/2"
+        assert select_pointer(query, dict(proof, text=compact({"other": [1, 2, 3]}))) is None
+        sample = dict(route="sample", scope="sampled_scalars", complete=True, partial_arrays=["/" + name])
+        assert select_pointer(query, sample) == f"/{name}/2"
+        assert select_pointer(query, dict(sample, partial_arrays=["/other"])) is None
+        assert select_pointer(query, dict(sample, complete=False)) is None
     for shorter in ([], [1], [1, 2]):
         receipt = dict(route="inline", complete=True, text=compact({"a": shorter, "b": [1, 2, 3]}))
         assert select_pointer("取 a 的第三项", receipt) is None

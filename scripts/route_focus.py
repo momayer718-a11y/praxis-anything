@@ -22,7 +22,7 @@ WORDS = [
     "eleventh",
     "twelfth",
 ]
-# "end-date" can be a field name. Treat "end-of-..." as ambiguous.
+# Keep plain "end-date" distinct from "end" followed by punctuation.
 FROM_END = re.compile(r"\bfrom\s+the\s+end(?:-of|(?!-\w))\b", re.I)
 CN_POSITION = re.compile(r"第\s*([1-9][0-9]{0,3}|[一二三四五六七八九十]{1,3})\s*(?=个|条|项|段|的)")
 EN_POSITION = re.compile(
@@ -30,13 +30,29 @@ EN_POSITION = re.compile(
     r"\s+(?:element|entry|item|record|run|symbol|declaration|heading|title|segment|result)\b",
     re.IGNORECASE,
 )
+# Allow just one complete, forward request. Accepting the field name alone
+# could also match "counting backwards" or a comparison with another array.
+NAMED_END = re.compile(
+    r"\s*(?:please\s+)?(?:(?:read|show|get|find|give|return)\s+(?:me\s+)?)?(?:the\s+)?"
+    + EN_POSITION.pattern
+    + r"\s+from\s+the\s+(?P<key>end-of-\w+(?:-\w+)*)\s+(?:field|array)\s*[.!?]?\s*",
+    re.IGNORECASE,
+)
+
+
+def _forward_position(task):
+    """Return the ordinal and any array name required to disambiguate it."""
+    if not FROM_END.search(task):
+        return ordinal(task), None
+    explicit = NAMED_END.fullmatch(task)
+    if not explicit or explicit["key"].casefold() == "end-of-list":
+        return None, None
+    return ordinal(task), explicit["key"]
 
 
 def position(task):
     """One simple, positive, one-based ordinal. This is intentionally narrow."""
-    if FROM_END.search(task):
-        return None
-    return ordinal(task)
+    return _forward_position(task)[0]
 
 
 def ordinal(task):
@@ -75,7 +91,7 @@ def ordinal(task):
 
 def select_pointer(task, receipt):
     """Only derive the path from the authorized receipt and the user's ordinal."""
-    n = position(task)
+    n, name = _forward_position(task)
     if not n or receipt.get("complete") is not True:
         return None
     if receipt.get("route") == "sample" and receipt.get("scope") == "sampled_scalars":
@@ -94,6 +110,9 @@ def select_pointer(task, receipt):
             return None
         root = "/" + candidates[0].replace("~", "~0").replace("/", "~1")
     else:
+        return None
+    # An explicit end-of-... name cannot contain a pointer escape or slash.
+    if name is not None and root[1:] != name:
         return None
     return f"{root}/{n - 1}"
 

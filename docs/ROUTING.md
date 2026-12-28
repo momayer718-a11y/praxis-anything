@@ -326,6 +326,13 @@ requires exactly one root array long enough for the request. A selected
 item receives a separate 512-byte envelope limit. The model sees only the
 final receipt. The optional trace records the additional request and status.
 
+The pointer helper defers “from the end” and “from the end-of-list”.
+It accepts a simple forward request such as “Read the third entry from
+the end-of-year field.” only when the eligible array's name matches
+exactly. An unqualified “from the end-of-year”, a comparison or an extra
+direction clause still defers. This exception applies to the array pointer
+helper only.
+
 Ambiguous matches, unsupported wording and other input types keep the
 original evidence. If the extra query fails, the model receives no
 speculative data and the host can request a different strategy. This narrow
