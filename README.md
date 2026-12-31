@@ -1,5 +1,13 @@
 # Praxis Anything
 
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md)
+
+An independent, Mac-first command executor for AI agents, written in Rust.
+
+Supports direct and bounded execution, dependency-aware batches, managed sessions, stdio MCP, file operations and run receipts. The current source preview focuses on Apple Silicon; it is not a drop-in replacement for the legacy CLI.
+
+Independent of the separate Praxis-fastsh fork. Build and validation instructions are in the English guide.
+
 A standalone, Mac-first command executor for agents, previously published as
 Praxis Agent. The [Praxis-fastsh repository](https://github.com/momayer718-a11y/praxis-fastsh)
 is a separate fork of Fastsh. This project is not a fork and does not depend
